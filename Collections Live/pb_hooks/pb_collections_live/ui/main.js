@@ -185,7 +185,8 @@ app.components.recordsList = function (propsArg = {}) {
     if (!alive) return;
     const visible = new Set(snapshot.ids);
     const observedRange = new Set(snapshot.ids.slice(0, loadedLimit));
-    const anchor = element && Array.from(element.querySelectorAll("tbody tr[data-record-id]")).find((row) => row.getBoundingClientRect().bottom > element.getBoundingClientRect().top);
+    const atTop = element && element.scrollTop <= 0;
+    const anchor = element && !atTop ? Array.from(element.querySelectorAll("tbody tr[data-record-id]")).find((row) => row.getBoundingClientRect().bottom > element.getBoundingClientRect().top) : null;
     const anchorId = anchor?.dataset.recordId;
     const anchorOffset = anchor ? anchor.getBoundingClientRect().top - element.getBoundingClientRect().top : 0;
     for (const record of snapshot.records) {
@@ -216,9 +217,13 @@ app.components.recordsList = function (propsArg = {}) {
     hasSnapshot = true;
     props.onSuggestResetChange?.(false);
     if (controller.session?.controller === controller) controller.session.state.total = data.total;
-    if (anchorId && visible.has(anchorId))
+    if (atTop || (anchorId && visible.has(anchorId)))
       queueMicrotask(() => {
         if (!alive) return;
+        if (atTop) {
+          element.scrollTop = 0;
+          return;
+        }
         const row = rowCache.get(anchorId)?.element;
         if (row?.isConnected) element.scrollTop += row.getBoundingClientRect().top - element.getBoundingClientRect().top - anchorOffset;
       });
