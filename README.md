@@ -1,20 +1,22 @@
 # PocketBase Plugins
 
-A collection of plugins I created for my personal use, bringing extra tools to the PocketBase admin dashboard while keeping its native look and feel.
+I created these four plugins for my own PocketBase instances. They add tools to the admin dashboard and use its existing components and styles.
 
-For Linux installation, stop PocketBase and run the desired command from your instance's directory or directly inside its `pb_hooks` directory. The installers require Bash, curl, GNU tar, gzip, and GNU coreutils.
+Use PocketBase v0.40.0 or later with the official admin dashboard and JavaScript hooks enabled. Check plugin compatibility before upgrading to a newer release.
+
+On Linux, stop PocketBase and run an installation command from your instance's directory or its `pb_hooks` directory. The installers require Bash, curl, GNU tar, gzip, and GNU coreutils.
 
 The installers select the destination based on the current working directory:
 
-- If the current directory is named `pb_hooks`, install there.
-- Otherwise, use its direct child named `pb_hooks` if it exists.
-- If that child does not exist, create `pb_hooks` in the current directory and install there.
+- If the current directory is named `pb_hooks`, they install there.
+- Otherwise, they use the `pb_hooks` directory directly inside the current directory.
+- If that directory does not exist, they create it.
 
-The installers do not search recursively. The selected `pb_hooks` must be a real directory, not a file or symbolic link, and allow write and traversal access. Creating it also requires write and traversal access to the current directory. The same single command handles all three cases.
+The installers do not search subdirectories. The destination must be a directory, not a file or symbolic link. Your account needs write and execute permissions on it. If the installer needs to create `pb_hooks`, your account also needs those permissions on the current directory.
 
 ## [Hooks Manager](Hooks%20Manager/README.md)
 
-Adds a **Hooks** page to browse, create, edit, and delete hook files. Save drafts before applying changes to `pb_hooks`.
+Adds a Hooks page to browse, create, edit, and delete hook files. Save drafts before applying changes to `pb_hooks`.
 
 ### One-command installation on Linux
 
@@ -30,7 +32,7 @@ bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/devAlphaSystem
 
 ## [Cron Manager](Cron%20Manager/README.md)
 
-Extends **Settings > Crons** with tools to create JavaScript jobs, edit schedules, pause or resume jobs, run them manually, and view execution history for managed jobs.
+Adds controls to Settings > Crons to create JavaScript jobs, change schedules, pause or resume jobs, run them manually, and read their execution history.
 
 ### One-command installation on Linux
 
@@ -46,7 +48,7 @@ bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/devAlphaSystem
 
 ## [Update Notifier](Update%20Notifier/README.md)
 
-Checks the latest official PocketBase release and adds an **Update available: v...** link beside the current version in the dashboard footer. Checks use a shared server cache and the native superuser session.
+Checks for official PocketBase releases and adds an "Update available: v..." link beside the current version in the dashboard footer. Checks use the existing superuser session and a server cache shared across users and tabs.
 
 ### One-command installation on Linux
 
@@ -62,7 +64,7 @@ bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/devAlphaSystem
 
 ## [Collections Live](Collections%20Live/README.md)
 
-Keeps the **Collections** record list and its total current using PocketBase realtime events. Changes update the affected rows while preserving the table, loaded records, and selection.
+Updates the Collections record list and total count through PocketBase realtime events. It updates affected rows without rebuilding the table or clearing the selection of records that remain in the list.
 
 ### One-command installation on Linux
 
@@ -76,11 +78,11 @@ or
 bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/devAlphaSystem/My-PB-Plugins/main/install.sh | bash -s -- "$@"' -- --collections-live
 ```
 
-After installation, start PocketBase and reload the admin dashboard with **Ctrl+Shift+R**. The new plugin's download commands become available after its package is published to `main`.
+After installation, start PocketBase and reload the admin dashboard with Ctrl+Shift+R. Download commands use the files published on the repository's `main` branch.
 
 ## Install multiple plugins on Linux
 
-Use the root `install.sh` to install or update any combination of plugins in one command. To select all four:
+The root `install.sh` installs or updates the plugins you select. To select all four:
 
 ```bash
 bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/devAlphaSystem/My-PB-Plugins/main/install.sh | bash -s -- "$@"' -- --hooks-manager --cron-manager --update-notifier --collections-live
@@ -93,8 +95,8 @@ bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/devAlphaSystem
 | `--update-notifier`  | Update Notifier  |
 | `--collections-live` | Collections Live |
 
-Keep the `--` after the closing quote: it lets Bash forward all following plugin flags to the installer. Use `--help` instead of plugin flags to display usage without installing.
+Keep the `--` after the closing quote so Bash passes the following plugin flags to the installer. Use `--help` instead of plugin flags to display usage without installing anything.
 
-The script validates every argument before starting, requires at least one plugin, and ignores repeated flags. It runs the existing standalone installers in the order requested, preserving their destination checks and file handling. Keep PocketBase stopped until the entire command finishes.
+The script checks all arguments before installing. It requires at least one plugin and ignores repeated flags. It runs each plugin's installer in the order you specify. Keep PocketBase stopped until the command finishes.
 
-If a download or installation fails, the command stops with an error and skips the remaining plugins. Completed installations are not rolled back; the failing plugin may also have replaced some files. Keep PocketBase stopped, resolve the error, and rerun the command.
+If a download or installation fails, the command stops and skips the remaining plugins. It does not undo completed installations. The failing installer may also have replaced some files. Keep PocketBase stopped, fix the error, and run the command again.

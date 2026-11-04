@@ -10,7 +10,7 @@ function attachCounter(page) {
     if (!original) return;
     session = { state: store({ total: 0, status: "connecting" }), controller: null };
     pageSessions.set(page, session);
-    const labels = { connecting: "Connecting", syncing: "Syncing", live: "Live", offline: "Offline", error: "Sync error", polling: "Auto" };
+    const labels = { connecting: "Connecting", syncing: "Syncing", live: "Live", offline: "Offline", error: "Sync error", polling: "Polling" };
     original.replaceWith(t.span({ className: "total-count", "html-data-pb-live-total": "" }, "Total: ", () => session.state.total, t.span({ className: "txt-hint m-l-10", textContent: () => labels[session.state.status] || "Live" })));
   }
   for (const el of page.querySelectorAll("[data-pb-live-list]")) {
@@ -591,7 +591,7 @@ app.components.recordsList = function (propsArg = {}) {
           () => (data.selectedCount === 1 ? " record" : " records"),
         ),
         t.button({ type: "button", className: "btn sm secondary pill m-r-auto", onclick: () => selectAll(false) }, "Reset"),
-        t.button({ type: "button", className: "btn sm pill outline danger", hidden: () => props.collection?.type === "view", disabled: () => data.deleting, onclick: () => app.modals.confirm("Do you really want to delete the selected records?", deleteSelected) }, t.i({ className: "ri-delete-bin-line", ariaHidden: true }), t.span({ className: "txt" }, "Delete")),
+        t.button({ type: "button", className: "btn sm pill outline danger", hidden: () => props.collection?.type === "view", disabled: () => data.deleting, onclick: () => app.modals.confirm("Delete the selected records?", deleteSelected) }, t.i({ className: "ri-delete-bin-line", ariaHidden: true }), t.span({ className: "txt" }, "Delete")),
         t.button({ type: "button", className: "btn sm secondary pill", onclick: downloadSelected }, t.i({ className: "ri-download-line", ariaHidden: true }), t.span({ className: "txt" }, "JSON")),
       ),
     ),

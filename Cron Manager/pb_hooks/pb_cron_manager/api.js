@@ -28,7 +28,7 @@ function withStorage(app, callback) {
     });
     if (!acquired) sleep(10);
   } while (!acquired && Date.now() < deadline);
-  if (!acquired) fail(423, "Cron Manager is updating its storage. Try again shortly.");
+  if (!acquired) fail(423, "Cron Manager is updating its storage. Try again after the update finishes.");
 
   let parent;
   let root;
@@ -119,7 +119,7 @@ function writeJson(context, name, value) {
 
 function validateConfig(value) {
   if (!value || typeof value.name !== "string" || !value.name.trim() || value.name.length > 120 || typeof value.expression !== "string" || !value.expression.trim() || value.expression.length > 128 || typeof value.code !== "string" || !value.code.trim() || toBytes(value.code).length > MAX_CODE_BYTES || value.code.indexOf("\0") !== -1 || typeof value.enabled !== "boolean") {
-    fail(400, "Provide a name (up to 120 characters), cron expression, enabled state, and JavaScript code (up to 32 KiB).");
+    fail(400, "Provide a name of up to 120 characters, a cron expression, a boolean enabled value, and JavaScript code of up to 32 KiB.");
   }
   return {
     name: value.name.trim(),
@@ -179,11 +179,11 @@ function history(context) {
     if (run.status === "running") {
       if (run.bootId !== context.app.store().get(PREFIX + "bootId")) {
         run.status = "interrupted";
-        run.error = "The instance restarted before the result was recorded. Effects may already have occurred; this job was not retried.";
+        run.error = "PocketBase restarted before the job result was saved. The code may have changed data or called external services. The job was not retried.";
         changed = true;
       } else if (context.app.store().get(runningKey(run.jobId)) !== run.id) {
         run.status = "unconfirmed";
-        run.error = "The execution is no longer active, but its result could not be recorded. Effects may have occurred; check before running it again.";
+        run.error = "The job is no longer running, but its result could not be saved. Check for data changes or external actions before running it again.";
         changed = true;
       }
     }
@@ -344,7 +344,7 @@ exports.save = function (e, create) {
 
 exports.toggle = function (e) {
   const body = e.requestInfo().body;
-  if (!body || typeof body.enabled !== "boolean") fail(400, "Provide the desired enabled state.");
+  if (!body || typeof body.enabled !== "boolean") fail(400, "Provide enabled as true or false.");
   const result = withStorage(e.app, function (context) {
     const state = registry(context);
     const previous = findJob(state, e.request.pathValue("id"));
@@ -441,7 +441,7 @@ function executeRun(app, ticket) {
     };
     const job = Object.freeze({ id: ticket.job.id, name: ticket.job.name, expression: ticket.job.expression });
     const result = fn(app, job, log);
-    if (result && typeof result.then === "function") throw new Error("Jobs must finish synchronously; returning a Promise is not supported.");
+    if (result && typeof result.then === "function") throw new Error("Jobs must finish synchronously. Returning a Promise is not supported.");
     run.status = "success";
   } catch (err) {
     run.status = "error";

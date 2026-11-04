@@ -26,7 +26,7 @@ app.pb.authStore.onChange((_, record) => {
 function pageHooks(route) {
   const disabledSettings = route.path === "#/settings/hooks-disabled";
   const settings = disabledSettings || route.path === "#/settings/hooks";
-  const settingsTitle = disabledSettings ? "Hooks Disabled" : "Hooks Hidden";
+  const settingsTitle = disabledSettings ? "Disabled hooks" : "Hidden hooks";
   app.store.title = settings ? settingsTitle : "Hooks";
   const owner = app.pb.authStore.record.id;
   const uniqueId = "hooks_manager_" + app.utils.randomString();
@@ -171,7 +171,7 @@ function pageHooks(route) {
       return;
     }
     if (blockEditor) {
-      data.error = err?.response?.message || err?.message || "Failed to read hook files.";
+      data.error = err?.response?.message || err?.message || "Could not read hook files.";
     }
     app.checkApiError(err, notify);
   }
@@ -292,7 +292,7 @@ function pageHooks(route) {
       data.waiting = false;
       data.busy = false;
       clearEditor();
-      if (result.apply.status === "complete") app.toasts.success("Saved drafts applied to pb_hooks.");
+      if (result.apply.status === "complete") app.toasts.success("Saved changes applied to pb_hooks.");
       return true;
     }
     return false;
@@ -321,7 +321,7 @@ function pageHooks(route) {
         if (operation && Date.now() >= operation.deadline) {
           data.waiting = false;
           operation = null;
-          data.recoveryError = "The operation could not be confirmed. Check the server, then refresh to review saved drafts and apply progress.";
+          data.recoveryError = "Could not confirm the operation. Check the server, then refresh to review saved drafts and batch progress.";
         }
         if (!operation && !data.hasFile && !data.error && !data.recoveryError) refresh();
       }
@@ -341,7 +341,7 @@ function pageHooks(route) {
           { className: "txt-left" },
           paths.map((file) => t.li(null, file.pending + ": " + file.path)),
         ),
-        t.p(null, "On Linux, PocketBase may restart automatically when its file monitor detects these changes. If it does not, restart the instance externally after applying all drafts to load the changes."),
+        t.p(null, "On Linux, the file watcher may restart PocketBase while applying changes. If it does not, restart PocketBase after all drafts are applied to load the changes."),
         t.p(null, "If the batch is interrupted, review its progress and apply the remaining drafts again."),
       ),
       async () => {
@@ -389,7 +389,7 @@ function pageHooks(route) {
     if (!data.dirty && !data.conflict) {
       return action();
     }
-    app.modals.confirm("Discard the unsaved draft for " + (data.currentPath || "this new file") + "?", () => (alive && !data.isBusy ? action() : undefined), null, { yesButton: "Discard draft", noButton: "Keep editing" });
+    app.modals.confirm("Discard unsaved edits to " + (data.currentPath || "this new file") + "?", () => (alive && !data.isBusy ? action() : undefined), null, { yesButton: "Discard edits", noButton: "Keep editing" });
   }
 
   async function loadFile(path) {
@@ -555,7 +555,7 @@ function pageHooks(route) {
         form.folder = folder;
         form.bytes = size;
       } catch (err) {
-        if (valid()) app.toasts.error(err?.message || "The folder could not be read.");
+        if (valid()) app.toasts.error(err?.message || "Could not read the folder.");
       } finally {
         if (valid()) form.loading = false;
       }
@@ -575,12 +575,12 @@ function pageHooks(route) {
         if (!valid()) return;
         acceptStatus(result);
         if (data.isNew && !data.directory && !data.name && !data.content && !data.conflict) clearEditor();
-        app.toasts.success(result.savedCount + " draft(s) saved. Use Apply changes to install the folder.");
+        app.toasts.success("Saved drafts: " + result.savedCount + ". Click Apply changes to install the files.");
         app.modals.close(modal, true);
       } catch (err) {
         if (valid()) {
           form.reviewed = false;
-          if (!err?.status || err?.isAbort) form.recoveryError = "Saving could not be confirmed. Review the folder again to check the saved drafts before retrying.";
+          if (!err?.status || err?.isAbort) form.recoveryError = "Could not confirm the save. Review the folder again to check which drafts were saved before retrying.";
           else app.checkApiError(err);
         }
       } finally {
@@ -633,16 +633,16 @@ function pageHooks(route) {
                       { className: "content gap-10" },
                       t.i({ className: "ri-folder-line", ariaHidden: true }),
                       t.strong(null, () => form.folder),
-                      t.small({ className: "txt-hint" }, () => selectedFiles.length + " file(s) · " + app.utils.formattedFileSize(form.bytes)),
+                      t.small({ className: "txt-hint" }, () => "Files: " + selectedFiles.length + ", " + app.utils.formattedFileSize(form.bytes)),
                     ),
                   ),
                 ),
                 t.button({ type: "button", className: "btn sm secondary block", disabled: () => form.loading || form.saving, onclick: () => folderInput.click() }, t.i({ className: "ri-upload-cloud-line", ariaHidden: true }), t.span({ className: "txt" }, "Choose folder")),
               ),
             ),
-            t.div({ className: "field-help" }, "Select pb_hooks or another hooks folder. Its contents are merged into pb_hooks, preserving subfolders."),
-            t.div({ className: "field-help" }, () => "UTF-8 text · Maximum " + app.utils.formattedFileSize(data.maxFileSize) + " per file · " + data.maxDrafts + " files / " + app.utils.formattedFileSize(data.maxDraftBytes) + " of saved drafts."),
-            t.div({ className: "field-help" }, "Supported files: .js, .ts, .mjs, .cjs, .json, .txt, .md, .html and .css."),
+            t.div({ className: "field-help" }, "Choose pb_hooks or another hooks folder. Applying changes copies its contents into pb_hooks and keeps subfolders."),
+            t.div({ className: "field-help" }, () => "Use UTF-8 text without null characters. Each file can be up to " + app.utils.formattedFileSize(data.maxFileSize) + ". Save up to " + data.maxDrafts + " drafts with at most " + app.utils.formattedFileSize(data.maxDraftBytes) + " of combined content."),
+            t.div({ className: "field-help" }, "Supported extensions: .js, .ts, .mjs, .cjs, .json, .txt, .md, .html, and .css."),
           ),
           t.div({ className: "col-12 txt-center", hidden: () => !form.loading, role: "status", ariaLabel: "Reading and reviewing folder" }, t.span({ className: "loader" })),
           t.div(
@@ -659,9 +659,9 @@ function pageHooks(route) {
             { className: "col-12", hidden: () => !form.reviewed },
             t.p({ className: "txt-hint txt-bold" }, "Detected changes"),
             t.div({ className: "list" }, () => form.rows.map((file) => t.div({ className: "list-item" }, t.span({ className: "label import-change-label " + (file.operation === "create" ? "success" : file.operation === "update" ? "warning" : "") }, file.operation === "create" ? "Added" : file.operation === "update" ? "Changed" : "Unchanged"), t.div({ className: "content" }, t.strong(null, file.path), file.pending && file.operation !== "unchanged" ? t.small({ className: "txt-hint" }, "Replaces saved draft") : null)))),
-            t.div({ className: "field-help" }, "Save drafts first, then Apply changes to install the files. Files absent from this folder are preserved."),
+            t.div({ className: "field-help" }, "Click Save drafts, then Apply changes to install the files. Existing files absent from this folder stay unchanged."),
           ),
-          t.div({ className: "col-12", hidden: () => !data.dirty || (data.isNew && !data.directory && !data.name && !data.content) }, t.div({ className: "alert info" }, t.div({ className: "content" }, t.p(null, "Your unsaved editor content is preserved. Save or discard it before applying the imported drafts.")))),
+          t.div({ className: "col-12", hidden: () => !data.dirty || (data.isNew && !data.directory && !data.name && !data.content) }, t.div({ className: "alert info" }, t.div({ className: "content" }, t.p(null, "Your unsaved edits are still in the editor. Save or discard them before applying the imported drafts.")))),
         ),
       ),
       t.footer({ className: "modal-footer" }, t.button({ type: "button", className: "btn transparent m-r-auto", disabled: () => form.saving, onclick: () => app.modals.close(modal) }, t.span({ className: "txt" }, "Close")), t.button({ type: "button", className: "btn outline", hidden: () => form.reviewed || !form.folder, disabled: () => form.loading || form.saving, onclick: review }, t.span({ className: "txt" }, "Review folder")), t.button({ "html-form": importFormId, type: "submit", className: () => "btn expanded-lg " + (form.saving ? "loading" : ""), disabled: () => !form.reviewed || form.loading || form.saving || !form.rows.some((file) => file.operation !== "unchanged") }, t.span({ className: "txt" }, "Save drafts"))),
@@ -702,7 +702,7 @@ function pageHooks(route) {
       rememberDraft();
     } catch (err) {
       if (isCurrent(token)) {
-        app.toasts.error(err?.message || "Failed to load the imported file.");
+        app.toasts.error(err?.message || "Could not read the imported file.");
       }
     } finally {
       if (isCurrent(token)) {
@@ -739,7 +739,7 @@ function pageHooks(route) {
       });
       if (isCurrent(token)) {
         acceptFile(file);
-        app.toasts.success("Draft saved. Use Apply changes to update pb_hooks.");
+        app.toasts.success("Draft saved. Click Apply changes to write it to pb_hooks.");
       }
     } catch (err) {
       if (isCurrent(token) && !err?.isAbort) {
@@ -764,7 +764,7 @@ function pageHooks(route) {
     const path = data.path;
     const revision = data.revision;
     app.modals.confirm(
-      t.div({ className: "txt-center" }, t.h6(null, "Stage deletion of " + path + "?"), t.p(null, "An existing file is removed only when you apply. A new file that exists only as a draft is discarded."), data.dirty ? t.p(null, "Your unsaved draft will also be discarded.") : null),
+      t.div({ className: "txt-center" }, t.h6(null, "Stage deletion of " + path + "?"), t.p(null, "Applying changes removes an existing file. If the file exists only as a draft, this action discards that draft."), data.dirty ? t.p(null, "This also discards your unsaved edits.") : null),
       async () => {
         if (!alive || data.isBusy || !data.ready || data.conflict) {
           return;
@@ -781,7 +781,7 @@ function pageHooks(route) {
           if (isCurrent(token)) {
             data.busy = false;
             clearEditor();
-            app.toasts.success("Saved drafts updated. Existing hook files are unchanged until you apply.");
+            app.toasts.success("Saved drafts updated. Files in pb_hooks stay unchanged until you click Apply changes.");
             refresh();
           }
         } catch (err) {
@@ -809,7 +809,7 @@ function pageHooks(route) {
     const path = data.path;
     const revision = data.revision;
     app.modals.confirm(
-      "Discard the saved draft and any unsaved editing for " + path + "? The current file in pb_hooks will be preserved.",
+      "Discard the saved draft and unsaved edits to " + path + "? The file in pb_hooks stays unchanged.",
       async () => {
         if (!alive || data.isBusy || data.path !== path || data.revision !== revision) return;
         const token = ++generation;
@@ -824,7 +824,7 @@ function pageHooks(route) {
           if (isCurrent(token)) {
             data.busy = false;
             clearEditor();
-            app.toasts.success("Saved draft discarded. Files in pb_hooks were preserved.");
+            app.toasts.success("Saved draft discarded. Files in pb_hooks are unchanged.");
             refresh();
           }
         } catch (err) {
@@ -877,18 +877,18 @@ function pageHooks(route) {
         if (activation) {
           if (value) data.files = data.files.filter((file) => file.path !== path);
           else data.disabledFiles = data.disabledFiles.filter((file) => file.path !== path);
-          app.toasts.success(value ? "Hook disabled. Enable it again in Settings > Plugins > Hooks Disabled." : "Hook enabled. Its previous visibility preference was preserved.");
+          app.toasts.success(value ? "Hook disabled. Enable it again in Settings > Plugins > Disabled hooks." : "Hook enabled. Its visibility setting is unchanged.");
         } else {
           data.files = data.files.map((file) => (file.path === path ? { ...file, hidden: value } : file));
           if (!value) data.hiddenFiles = data.hiddenFiles.filter((file) => file.path !== path);
-          app.toasts.success(value ? "Hook hidden. Show it again in Settings > Plugins > Hooks Hidden." : "Hook visibility restored.");
+          app.toasts.success(value ? "Hook hidden. Show it again in Settings > Plugins > Hidden hooks." : "Hook shown in the file list.");
         }
         if (value && data.path === path) clearEditor();
       }
     } catch (err) {
       if (isCurrent(token)) {
         if (activation && !err?.status) {
-          data.recoveryError = "The action could not be confirmed. PocketBase may be restarting. Refresh the lists before trying again.";
+          data.recoveryError = "Could not confirm the action. PocketBase may be restarting. Refresh the lists before retrying.";
         } else {
           showError(err);
         }
@@ -906,7 +906,7 @@ function pageHooks(route) {
     if (disabled && (data.pending || data.conflict || data.path !== path)) return;
     const revision = disabled ? data.revision : "";
     app.modals.confirm(
-      t.div({ className: "txt-center" }, t.h6(null, (disabled ? "Disable " : "Enable ") + path + "?"), t.p(null, disabled ? "The file will move to pb_hooks.disabled and remain available in Hooks Disabled." : "The file will return to its original path in pb_hooks. Its visibility preference will be preserved."), t.p(null, "This takes effect after PocketBase restarts. If it does not restart automatically, restart the instance externally."), disabled && data.dirty ? t.p(null, "Your unsaved editing will be discarded.") : null),
+      t.div({ className: "txt-center" }, t.h6(null, (disabled ? "Disable " : "Enable ") + path + "?"), t.p(null, disabled ? "The file will move to pb_hooks.disabled and remain available in Disabled hooks." : "The file will return to its original path in pb_hooks. Its visibility setting will stay unchanged."), t.p(null, "The runtime loads this change after PocketBase restarts. If it does not restart automatically, restart it yourself."), disabled && data.dirty ? t.p(null, "This discards your unsaved edits.") : null),
       () => {
         if (disabled && (data.path !== path || data.revision !== revision || data.pending || data.conflict)) return;
         return setFileState(path, disabled, "disabled", revision);
@@ -1001,7 +1001,7 @@ function pageHooks(route) {
             }),
           ),
           t.div({ className: "alert warning m-b-sm", hidden: () => !data.recoveryError }, () => data.recoveryError),
-          t.div({ className: "alert info m-b-sm", hidden: () => !data.restartRequired }, "Hook files changed. If PocketBase has not restarted automatically, restart the instance externally to load the changes."),
+          t.div({ className: "alert info m-b-sm", hidden: () => !data.restartRequired }, "Hook files changed. If PocketBase did not restart automatically, restart it to load the changes."),
           t.div(
             { className: "list" },
             t.div({ className: "list-content" }, t.div({ className: "list-item", hidden: () => data.ready || !data.refreshing }, t.div({ className: "skeleton-loader" })), t.div({ className: "list-item", hidden: () => !data.ready || !!data.settingsFiles.length }, t.div({ className: "content block txt-hint" }, disabledSettings ? "No disabled hooks found." : "No hidden hooks found.")), () =>
@@ -1028,7 +1028,7 @@ function pageHooks(route) {
             ),
             t.div({ className: "list-item" }, t.a({ href: "#/hooks", className: "btn secondary block" }, t.i({ className: "ri-code-box-line", ariaHidden: true }), t.span({ className: "txt" }, "Manage hooks"))),
           ),
-          t.p({ className: "txt-sm txt-hint m-t-sm" }, disabledSettings ? "Disabled files are stored in pb_hooks.disabled. Enable a file to restore it, then restart PocketBase if it does not restart automatically." : "Hiding only changes visibility. Show a file to restore its visibility; disabled files must also be enabled in Hooks Disabled."),
+          t.p({ className: "txt-sm txt-hint m-t-sm" }, disabledSettings ? "Disabled files are in pb_hooks.disabled. Enable a file to restore its original path, then restart PocketBase if it does not restart automatically." : "Hiding only removes files from the list. Click Show to list a file again. To activate a disabled file, use Enable in Disabled hooks."),
         ),
         t.footer({ className: "page-footer" }, app.components.credits()),
       ),
@@ -1170,7 +1170,7 @@ function pageHooks(route) {
               type: "button",
               className: "btn outline",
               disabled: () => !data.ready || data.isBusy || data.dirty || data.conflict || !data.pendingCount,
-              title: "Save or discard unsaved editing before applying the saved drafts",
+              title: "Save or discard unsaved edits before applying saved drafts",
               onclick: confirmApply,
             },
             t.i({ className: "ri-check-line", ariaHidden: true }),
@@ -1200,15 +1200,15 @@ function pageHooks(route) {
           ),
         ),
       ),
-      t.div({ className: "alert info m-b-sm", hidden: () => !data.waiting }, t.p({ className: "txt-bold" }, "Waiting for confirmation"), t.p(null, "PocketBase may briefly disconnect. The panel will check the saved operation status when the server is available.")),
+      t.div({ className: "alert info m-b-sm", hidden: () => !data.waiting }, t.p({ className: "txt-bold" }, "Checking operation status"), t.p(null, "PocketBase may disconnect during a restart. This page will check the saved operation status when the server responds.")),
       t.div(
         { className: "alert warning m-b-sm", hidden: () => !["partial", "interrupted"].includes(data.applyReport?.status) },
-        t.p({ className: "txt-bold" }, "The last apply did not finish"),
-        t.p(null, () => (data.applyReport?.completed.length || 0) + " file(s) confirmed. " + data.pendingCount + " saved draft(s) remain."),
-        t.p(null, () => data.applyReport?.error || "Review the files and use Apply changes again to continue with the remaining drafts."),
+        t.p({ className: "txt-bold" }, "The last batch did not finish"),
+        t.p(null, () => "Confirmed file operations: " + (data.applyReport?.completed.length || 0) + ". Remaining drafts: " + data.pendingCount + "."),
+        t.p(null, () => data.applyReport?.error || "Review the files, then click Apply changes to resume the remaining drafts."),
         t.p(null, () => (data.applyReport?.current ? "Last operation: " + data.applyReport.current : "")),
       ),
-      t.div({ className: "alert info m-b-sm", hidden: () => !data.restartRequired }, t.p({ className: "txt-bold" }, "Hook files changed"), t.p(null, "If PocketBase has not restarted automatically, restart the instance externally to load the changes.")),
+      t.div({ className: "alert info m-b-sm", hidden: () => !data.restartRequired }, t.p({ className: "txt-bold" }, "Hook files changed"), t.p(null, "If PocketBase did not restart automatically, restart it to load the changes.")),
       t.div(
         { className: "alert warning m-b-sm", hidden: () => !data.recoveryError },
         t.p(null, () => data.recoveryError),
@@ -1216,7 +1216,7 @@ function pageHooks(route) {
       t.div(
         { className: "alert warning m-b-sm", hidden: () => !data.conflict },
         t.p({ className: "txt-bold" }, () => (data.currentDisabled ? "Hook disabled" : data.missing ? "File or saved draft removed" : "File or saved draft changed")),
-        t.p(null, "Your editor content has been preserved. Copy it before reloading if you need to merge changes."),
+        t.p(null, "Your edits are still in the editor. Copy them before reloading to merge your changes."),
         t.button(
           {
             type: "button",
@@ -1224,10 +1224,10 @@ function pageHooks(route) {
             disabled: () => data.isBusy,
             onclick: () => confirmDiscard(() => (data.missing ? clearEditor(true) : loadFile(data.path))),
           },
-          () => (data.missing ? "Discard unsaved editing" : "Reload latest version"),
+          () => (data.missing ? "Discard unsaved edits" : "Reload latest version"),
         ),
       ),
-      t.div({ className: "alert warning m-b-sm", hidden: () => !data.diskChanged || !data.pending }, t.p({ className: "txt-bold" }, "The active file changed after this draft was saved"), t.p(null, "Apply will refuse this conflict. Copy the draft, discard the saved draft, then open the active file and merge your changes.")),
+      t.div({ className: "alert warning m-b-sm", hidden: () => !data.diskChanged || !data.pending }, t.p({ className: "txt-bold" }, "The active file changed after this draft was saved"), t.p(null, "This draft conflicts with the active file. Copy the draft, discard it, then open the active file and merge your edits.")),
       t.form(
         {
           id: uniqueId + "_form",
@@ -1288,7 +1288,7 @@ function pageHooks(route) {
             { htmlFor: uniqueId + "_content" },
             "Content",
             t.span({ className: "label sm warning", hidden: () => !data.dirty }, "Unsaved changes"),
-            t.span({ className: "label sm", hidden: () => !data.pending }, () => (data.pending === "delete" ? "Removal pending" : "Saved draft")),
+            t.span({ className: "label sm", hidden: () => !data.pending }, () => (data.pending === "delete" ? "Deletion pending" : "Saved draft")),
             t.span({ className: "label sm", hidden: () => !data.currentHidden }, "Hidden"),
             t.span({ className: "label sm", hidden: () => !data.currentDisabled }, "Disabled"),
           ),
@@ -1318,12 +1318,12 @@ function pageHooks(route) {
             },
             t.i({ className: "ri-upload-cloud-line", ariaHidden: true, style: "font-size: 48px; color: var(--accentColor);" }),
             t.p({ className: "txt-lg txt-bold" }, "Drop a .js file here"),
-            t.p({ className: "txt-hint" }, () => (data.isNew ? "Fill the file name and content in the selected directory." : "Replace all content in " + data.path + ".")),
+            t.p({ className: "txt-hint" }, () => (data.isNew ? "Use the dropped file's name and content in the selected directory." : "Replace all content in " + data.path + ".")),
           ),
         ),
         t.div(
           { className: "field-help flex flex-nowrap gap-sm m-b-sm", style: "flex: 0 0 auto;" },
-          t.span(null, "Drop a .js file · UTF-8 text · Maximum ", () => app.utils.formattedFileSize(data.maxFileSize), " · Save draft first, then Apply changes to update pb_hooks."),
+          t.span(null, "Drop one UTF-8 .js file, up to ", () => app.utils.formattedFileSize(data.maxFileSize), ". Click Save draft, then Apply changes to write it to pb_hooks."),
           t.span(
             { className: "m-l-auto txt-right", hidden: () => data.isNew || !data.modified },
             () => (data.pending ? "Draft saved: " : "File modified: "),
@@ -1367,10 +1367,10 @@ if (!app.store.settingsNavGroups.Plugins) {
 }
 const hooksSettingsGroup = app.store.settingsNavGroups.Plugins;
 if (!hooksSettingsGroup.some((link) => link.href === "#/settings/hooks")) {
-  hooksSettingsGroup.push({ href: "#/settings/hooks", icon: "ri-eye-off-line", label: "Hooks Hidden" });
+  hooksSettingsGroup.push({ href: "#/settings/hooks", icon: "ri-eye-off-line", label: "Hidden hooks" });
 }
 app.routes.superuserOnly("#/settings/hooks", pageHooks);
 if (!hooksSettingsGroup.some((link) => link.href === "#/settings/hooks-disabled")) {
-  hooksSettingsGroup.push({ href: "#/settings/hooks-disabled", icon: "ri-forbid-line", label: "Hooks Disabled" });
+  hooksSettingsGroup.push({ href: "#/settings/hooks-disabled", icon: "ri-forbid-line", label: "Disabled hooks" });
 }
 app.routes.superuserOnly("#/settings/hooks-disabled", pageHooks);

@@ -13,10 +13,10 @@
             'Usage: bash install.sh [--hooks-manager] [--cron-manager] [--update-notifier] [--collections-live]' \
             '' \
             'Select one or more plugins to install or update:' \
-            '  --hooks-manager    Install Hooks Manager.' \
-            '  --cron-manager     Install Cron Manager.' \
-            '  --update-notifier  Install Update Notifier.' \
-            '  --collections-live Install Collections Live.' \
+            '  --hooks-manager    Install or update Hooks Manager.' \
+            '  --cron-manager     Install or update Cron Manager.' \
+            '  --update-notifier  Install or update Update Notifier.' \
+            '  --collections-live Install or update Collections Live.' \
             '  --help, -h         Show this help without installing.'
     }
 
@@ -47,7 +47,7 @@
     fi
 
     for dependency in uname curl bash; do
-        command -v "$dependency" >/dev/null 2>&1 || fail "Required command is missing: $dependency."
+        command -v "$dependency" >/dev/null 2>&1 || fail "Required command not found: $dependency."
     done
 
     [[ $(uname -s) == Linux ]] || fail 'This installer requires Linux.'
@@ -58,9 +58,9 @@
         if ! curl --fail --silent --show-error --location --retry 3 --connect-timeout 15 --max-time 120 \
             "https://raw.githubusercontent.com/devAlphaSystem/My-PB-Plugins/main/${package// /%20}/install.sh" \
             | bash; then
-            fail "$package installation failed. Keep PocketBase stopped, resolve the error, and rerun the command. Previously completed installations were not rolled back."
+            fail "Could not install $package. Keep PocketBase stopped, fix the error, and run the command again. The installer does not undo earlier installations and may have replaced some files."
         fi
     done
 
-    printf 'All selected plugins installed. Start PocketBase using your usual method and reload the dashboard with Ctrl+Shift+R.\n'
+    printf 'All selected plugins are installed. Start PocketBase and reload the dashboard with Ctrl+Shift+R.\n'
 }

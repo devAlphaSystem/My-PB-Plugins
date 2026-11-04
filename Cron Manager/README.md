@@ -1,25 +1,25 @@
 # PB Cron Manager
 
-Extends the existing list in **Settings > Crons** in the **PocketBase v0.40.3** admin dashboard. Create JavaScript routines, edit their schedules, pause or resume them, run them manually, and review persistent execution history using controls on their original list rows. The plugin uses the dashboard's existing components and CSS classes and preserves the native settings sidebar. Each job appears once; paused or unregistered managed jobs remain visible in the same list so they can be edited or resumed.
+Adds controls to the existing Settings > Crons list in PocketBase v0.40.0 or later. Create JavaScript jobs, change schedules, pause or resume jobs, run them manually, and read their saved execution history. The plugin uses the dashboard's components and CSS classes and keeps its settings sidebar. Paused jobs and jobs that could not be registered stay in the same list so you can edit or resume them.
 
-Installation consists of copying three files and restarting the instance using your usual procedure. No additional flags, recompilation, executable replacement, packages, collections, or migrations are required. The plugin works independently of PB Hooks Manager.
+Install the plugin by copying three files and restarting PocketBase. It needs no extra flags, recompilation, executable replacement, packages, collections, or migrations. It works without Hooks Manager.
 
 ## Installing on an existing instance
 
-On Linux, you can use the [one-command installer](../README.md#one-command-installation-on-linux) instead of copying the files manually. With PocketBase stopped, run this **from the instance's directory or directly inside its `pb_hooks` directory**:
+On Linux, stop PocketBase and run this from the instance's directory or its `pb_hooks` directory:
 
 ```bash
 bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/devAlphaSystem/My-PB-Plugins/main/Cron%20Manager/install.sh | bash'
 ```
 
-The command runs this folder's standalone `install.sh` and installs or updates only this plugin's three files. If the current directory is named `pb_hooks`, it installs there; otherwise, it uses the direct child `pb_hooks`, creating it if missing. Start PocketBase and reload the dashboard afterward. Requirements and failure handling are documented in the linked installation guide.
+The installer installs or replaces only this plugin's three files from the repository's `main` branch. If the current directory is named `pb_hooks`, it installs there. Otherwise, it uses or creates `pb_hooks` directly inside the current directory. It requires Bash, curl, GNU tar, gzip, and GNU coreutils. See the [repository README](../README.md) for destination checks and failure handling.
 
 For manual installation:
 
-1. Use the official **PocketBase v0.40.3** executable with the admin dashboard and JavaScript hooks enabled.
-2. **Stop the instance manually using your usual method.** Copying hook files while the watcher is active may trigger a restart before installation is complete.
+1. Use the official executable for PocketBase v0.40.0 or later with the admin dashboard and JavaScript hooks enabled.
+2. Stop the instance. Copying hook files while the watcher is active may restart PocketBase before installation finishes.
 3. Merge this package's `pb_hooks` directory into your instance's existing hooks directory, preserving all other files.
-4. Start the instance using your usual method. Sign in as a superuser, reload the dashboard with **Ctrl+Shift+R**, and open **Settings > Crons**, at `/_/#/settings/crons`.
+4. Start the instance, sign in as a superuser, reload the dashboard with Ctrl+Shift+R, and open Settings > Crons at `/_/#/settings/crons`.
 
 Installed directory structure:
 
@@ -38,31 +38,33 @@ pb_hooks/
             main.js
 ```
 
-If you use `--hooksDir`, copy the contents of the package's `pb_hooks` directory into that directory. Do not create another nested `pb_hooks` directory. The plugin uses the runtime's actual hooks directory (`__hooks`). A custom data directory also changes where `pb_cron_manager/jobs.json` and `history.json` are stored: they are always inside the configured data directory.
+If you use `--hooksDir`, copy the contents of the package's `pb_hooks` directory into that directory. Do not create another `pb_hooks` directory inside it. The plugin reads its location from `__hooks`. It stores `pb_cron_manager/jobs.json` and `history.json` inside the configured data directory, including when you use a custom data directory.
 
-The PocketBase process needs permission to read the installed files and create and write its private data directory. In Docker, keep the data directory on persistent storage. Back up the plugin's data together with the instance data. Do not expose these files through `publicDir` or your proxy; they contain executable code and execution details.
+The PocketBase process needs permission to read the installed files and create and write to its private data directory. In Docker, keep the data directory on persistent storage. Back up the plugin's data with the instance data. Do not expose these files through `publicDir` or your proxy. They contain executable code and execution details.
 
-## Managing routines
+## Managing jobs
 
-- **Create:** click **New cron** at the bottom of the list and enter a name, schedule, and JavaScript code. New jobs are paused by default, so saving a new routine does not immediately schedule it.
-- **Edit:** change the code, name, or schedule and save. Changes to an enabled job update its registration immediately.
-- **Pause or resume:** paused jobs remain saved and visible in the list but are removed from the active scheduler. Resuming registers the saved schedule again. Pausing prevents future starts; it does not interrupt code that is already running.
-- **Run manually:** confirm the action to run the saved code once. Manual execution is also available for paused jobs and does not enable their schedule.
-- **Delete:** confirm removal of a managed job. Its schedule and saved definition are removed; its retained execution history remains available until it ages out of the history limit.
+- Click New cron at the bottom of the list and enter a name, schedule, and JavaScript code. New jobs start paused. Saving one does not enable its schedule.
+- To edit a job, change its code, name, or schedule and save. Saving an enabled job updates its scheduler registration immediately.
+- Pause removes a job from the scheduler but keeps its saved definition and list entry. Resume registers its saved schedule again. Pausing does not interrupt code that is already running.
+- Run now executes the saved code once after confirmation. It works for paused jobs without enabling their schedules.
+- Delete removes a managed job's schedule and saved definition after confirmation. Its execution history remains until the history limit removes older entries.
 
-The editor follows the native record drawer, with all fields in its scrollable body. The save button's menu offers **Save and continue** (also available with Ctrl+S or Cmd+S) and **Reset form**, which restores the last loaded or saved values without writing to the server.
+The editor uses a drawer with scrollable fields. The save button's menu offers Save and continue, also available with Ctrl+S or Cmd+S, and Reset form. Reset form restores the last loaded or saved values without writing to the server.
 
-Saving, changing a schedule, pausing, resuming, and deleting use PocketBase's native cron registration API. These operations do not edit `pb_hooks` or require a restart. Enabled jobs are restored at startup. Missed schedules are not replayed after downtime.
+The plugin uses PocketBase's cron registration API to save, pause, resume, and delete jobs. These actions do not edit `pb_hooks` or require a restart. At startup, the plugin registers saved jobs whose schedules are enabled. It does not replay executions missed during downtime.
 
-The plugin manages only the jobs it creates, using native cron identifiers prefixed with `pb_cron_manager.`. The manager's API uses each job's generated 20-character identifier without that prefix. Existing jobs registered by PocketBase, Go code, or other hooks remain in the native list with their existing controls. The manager does not import, edit, pause, or delete those jobs, and it does not change the global cron interval or timezone.
+The plugin manages only jobs it creates. Their native cron IDs start with `pb_cron_manager.`. The manager's API uses each job's generated 20-character ID without that prefix. Jobs registered by PocketBase, Go code, or other hooks keep their existing controls. The manager does not import, edit, pause, or delete those jobs, or change the global cron interval or timezone.
 
-The original list's refresh button updates both native registrations and managed job metadata. The history icon beside it opens the history for all managed jobs. The header icons and full-width creation button at the bottom of the list follow the native Backups layout. On devices that support hovering, row actions appear on hover or keyboard focus, and the schedule expression shifts to make room. Search covers job names, native identifiers, and expressions. Managed rows display their saved name, with a badge for paused, running, or registration error states. Hover over the name to see its native identifier; execution details are available through the row's history button. Renaming a job does not change its identifier or history association. Adding paused rows to the dashboard does not register placeholder jobs in the scheduler or change the native cron API response.
+The refresh button updates scheduler registrations and managed job details. The history icon beside it opens history for all managed jobs. On devices that support hovering, row actions appear on hover or keyboard focus. Search matches names, native IDs, and schedule expressions.
 
-All superusers share the saved jobs and history. Revision checks prevent one administrator from silently overwriting a version another administrator changed. On a conflict, read the current version and reconcile your edits before saving again. The backend refuses edits and deletion while that job is running.
+Managed rows show the saved name and a badge when paused, running, or unable to register. Hover over the name to see its native ID. Use the row's history button for execution details. Renaming does not change the ID or its history. Displaying a paused job does not register a placeholder in the scheduler or change the native cron API response.
 
-Registration in memory and saving the definition to disk are not a single transaction. A scheduled callback dispatched during an update may be ignored when its revision no longer matches the saved definition. Missed executions are not retried; the manager does not guarantee exactly-once execution. If a job reports a registration error, correct its expression or JavaScript and save it again to retry registration.
+All superusers share saved jobs and history. Revision checks reject changes based on an outdated version. On a conflict, reopen the job and merge your edits before saving again. The backend blocks edits and deletion while the job is running.
 
-If initialization fails because the plugin cannot read or write its storage, the dashboard keeps a startup error reminder for the current instance. Restoring file access does not clear that reminder or automatically restore every saved schedule. Correct the storage problem, then restart PocketBase using your usual method so the plugin can load all saved jobs and register the enabled ones.
+Scheduler registration and saving to disk are not one transaction. The plugin may skip a scheduled callback if an update has changed its revision. It does not retry missed executions or guarantee exactly-once execution. If a job reports a registration error, correct its expression or JavaScript and save again.
+
+If the plugin cannot read or write its storage at startup, the dashboard shows an error until the instance restarts. Restoring file access alone does not register all saved schedules. Fix the storage problem, then restart PocketBase to load the jobs and register enabled schedules.
 
 ## Schedules
 
@@ -73,9 +75,9 @@ minute  hour  day-of-month  month  day-of-week
 0-59    0-23  1-31          1-12   0-6
 ```
 
-Sunday is `0`, and Saturday is `6`. Supported forms include wildcards (`*`), ranges (`1-5`), steps (`*/5` or `1-20/2`), and comma-separated lists (`1,10,20`). Seconds, month names, weekday names, and Sunday as `7` are not supported.
+Sunday is `0`, and Saturday is `6`. You can use wildcards such as `*`, ranges such as `1-5`, steps such as `*/5` or `1-20/2`, and comma-separated lists such as `1,10,20`. Seconds, month names, weekday names, and Sunday as `7` are not supported.
 
-The dashboard provides common schedule presets. You can also enter a custom expression or a native macro: `@hourly`, `@daily`, `@midnight`, `@weekly`, `@monthly`, `@yearly`, or `@annually`.
+Choose a schedule preset, enter a custom expression, or use a PocketBase macro: `@hourly`, `@daily`, `@midnight`, `@weekly`, `@monthly`, `@yearly`, or `@annually`.
 
 | Expression    | Schedule                                   |
 | ------------- | ------------------------------------------ |
@@ -84,57 +86,61 @@ The dashboard provides common schedule presets. You can also enter a custom expr
 | `0 9 * * 1-5` | At 09:00, Monday through Friday            |
 | `0 0 1 * *`   | At midnight on the first day of each month |
 
-PocketBase uses **UTC by default**. If application code changes the scheduler's timezone, that timezone also applies to managed jobs. The browser's timezone does not determine when jobs run, and the plugin does not provide a separate timezone per job.
+PocketBase uses UTC by default. If application code changes the scheduler's timezone, managed jobs use that timezone too. The browser's timezone does not determine when jobs run. The plugin has no per-job timezone setting.
 
-PocketBase requires **both** the day-of-month and day-of-week fields to match when both are restricted. For example, `0 9 1 * 1` runs at 09:00 only when the first day of the month is a Monday. This differs from cron implementations that treat those two restrictions as alternatives. See the native [schedule parser](https://ganigeorgiev.com/pocketbase/pocketbase/files/tools/cron/schedule.go?rev=refs%2Ftags%2Fv0.40.3) and [scheduler](https://ganigeorgiev.com/pocketbase/pocketbase/files/tools/cron/cron.go?rev=refs%2Ftags%2Fv0.40.3).
+When both day fields are restricted, PocketBase requires both to match. For example, `0 9 1 * 1` runs at 09:00 only when the first day of the month is a Monday. Some cron implementations treat those restrictions as alternatives. See the [schedule parser](https://ganigeorgiev.com/pocketbase/pocketbase/files/tools/cron/schedule.go?rev=refs%2Ftags%2Fv0.40.0) and [scheduler](https://ganigeorgiev.com/pocketbase/pocketbase/files/tools/cron/cron.go?rev=refs%2Ftags%2Fv0.40.0).
 
-## Writing JavaScript routines
+## Writing JavaScript jobs
 
-Enter the body of a synchronous JavaScript function, not a `cronAdd()` registration or a `.pb.js` hook file. The manager registers the schedule and calls your code. It provides `$app`, read-only job metadata as `job` (`id`, `name`, and `expression`), and `log(message)` for messages included in the execution history. Pass a string, number, or boolean to `log`; format objects as strings yourself when appropriate. The normal PocketBase JavaScript runtime globals, including `__hooks`, remain available.
+Enter a synchronous JavaScript function body, not a `cronAdd()` registration or a `.pb.js` hook file. The manager registers the schedule and calls your code. Available values include:
 
-Start with a routine that only records a message:
+- `$app` and the PocketBase JavaScript runtime globals, including `__hooks`.
+- Read-only `job` metadata with `id`, `name`, and `expression`.
+- `log(message)` to add a string, number, or boolean to execution history. Convert objects to strings before logging them.
+
+Start with a job that only logs a message:
 
 ```javascript
-log("Routine executed successfully.");
+log("Job completed.");
 ```
 
-Save it paused, run it manually, and inspect its history before enabling a schedule. Use the [PocketBase JavaScript documentation](https://pocketbase.io/js-overview/) when writing routines that access records, files, or external services. This is PocketBase's JavaScript runtime, not Node.js or a browser.
+Save it paused, run it manually, and read its history before enabling a schedule. Use the [PocketBase JavaScript documentation](https://pocketbase.io/js-overview/) for access to records, files, and external services. Jobs run in PocketBase's JavaScript runtime, not Node.js or a browser.
 
-Job code runs synchronously with the permissions of the PocketBase process; asynchronous functions and promises are not supported. There is **no sandbox, execution timeout, or cancellation control**. Use only code trusted by the instance's administrators. A long-running or nonterminating routine can keep execution resources occupied. The manager does not wrap your database or external changes in a transaction or roll them back after an error.
+Job code runs synchronously with the PocketBase process's permissions. Async functions and promises are not supported. **There is no sandbox, execution timeout, or cancellation control.** Run only code the instance's administrators trust. A job that runs too long or never finishes can occupy execution resources. The manager does not put database or external changes in a transaction or undo them after an error.
 
-Only one execution of a given managed job can run at a time, including manual and scheduled starts. This protection does not serialize different jobs or prevent changes made by other application code. A pause does not cancel a running job, and a restart can interrupt it after some of its side effects have already happened.
+Only one execution of a managed job can run at a time, whether started manually or by its schedule. Different jobs can run at the same time, and other application code can still change their data. Pausing does not cancel a running job. Restarting PocketBase can interrupt a job after it has already changed data or contacted an external service.
 
 ## Execution history
 
-The complete history and the history for an individual job share the same drawer. Executions use the dashboard's native grouped accordions, with the job name, timestamp, and status in each summary. Only one execution can be expanded at a time, showing a responsive details table and read-only Error and Logs fields.
+The history drawer shows all managed jobs or one selected job. Each execution lists its job name, time, and status. Expand an entry to see its details, error, and logs. Only one entry can be expanded at a time.
 
-The manager saves a running entry before executing code and records completion or failure afterward. History persists across dashboard reloads and instance restarts. The interface refreshes its data by polling; updates are not a WebSocket stream. Messages passed to `log(message)` are captured within the limits below. Avoid logging credentials or sensitive record contents.
+The manager saves a running entry before executing code, then records success or failure. History survives dashboard reloads and instance restarts. The interface polls for updates rather than using WebSockets. It saves `log(message)` output within the limits below. Do not log credentials or sensitive record contents.
 
-Manual execution uses a synchronous HTTP request: the response waits for the routine to finish. A lost connection or client timeout **does not mean the routine was canceled**. Check the history before deciding whether to run it again. Manual requests include an identifier so retrying the same request does not intentionally start another execution while its record remains in retained history. This is bounded deduplication, not a permanent guarantee of exactly-once execution.
+A manual execution request waits for the job to finish. **Losing the connection or reaching a client timeout does not cancel the job.** Check history before running it again. A request ID prevents the same manual request from starting another execution while its record remains in history. Once that record leaves history, the ID no longer prevents a repeat execution.
 
-When history is read, an entry still recorded as running from an earlier instance startup is marked **Interrupted**. If the entry belongs to the current startup but its execution is no longer active and its result could not be saved, it is marked **Unconfirmed** instead.
+When reading history, the plugin marks a running entry from an earlier instance startup as Interrupted. It marks an entry from the current startup as Unconfirmed if the execution is no longer active but its result could not be saved.
 
-Both states leave the completion time empty and the duration unknown (`finished: ""` and `durationMs: null` in the API); the dashboard displays **Unknown** for those values. Neither state proves whether the code succeeded, failed, or completed some or all of its side effects. Inspect the affected data or external system before running the job again. The plugin does not retry these executions automatically.
+Both states leave `finished: ""` and `durationMs: null` in the API. The dashboard shows Unknown for the completion time and duration. Neither status tells you whether the code succeeded or which changes it made. Check the affected data or external system before running the job again. The plugin does not retry these executions.
 
-History covers managed jobs only. The native cron list can trigger other registered routines, but its successful trigger response does not report whether their code finished successfully, and the plugin cannot reconstruct their results. The upstream [cron API](https://ganigeorgiev.com/pocketbase/pocketbase/files/apis/cron.go?rev=refs%2Ftags%2Fv0.40.3) launches native trigger requests asynchronously.
+History covers managed jobs only. The native cron list can start other registered jobs, but its response does not report whether their code succeeded. The plugin cannot reconstruct those results. PocketBase's [cron API](https://ganigeorgiev.com/pocketbase/pocketbase/files/apis/cron.go?rev=refs%2Ftags%2Fv0.40.0) starts jobs asynchronously.
 
-In the unified dashboard list, a managed job's **Run now** button uses the manager's confirmed execution endpoint and records `trigger: "manual"`. Other native jobs retain their original run action. A timer tick or a direct call to the native `/api/crons/{nativeId}` endpoint for a managed job still records `trigger: "schedule"`: the native callback does not distinguish those two sources.
+For managed jobs, Run now uses the manager's execution endpoint and records `trigger: "manual"`. Other jobs keep their original run action. A scheduled start and a direct call to `/api/crons/{nativeId}` both record `trigger: "schedule"` for managed jobs. The native callback does not distinguish those sources.
 
-| Limit                           | Value                                                    |
-| ------------------------------- | -------------------------------------------------------- |
-| Saved managed jobs              | 50                                                       |
-| Job name                        | 120 characters; unique among managed jobs, ignoring case |
-| Cron expression                 | 128 characters                                           |
-| JavaScript source per job       | 32 KiB                                                   |
-| Retained execution records      | 200 across all managed jobs                              |
-| Captured messages per execution | 10                                                       |
-| Length of each captured message | 256 characters                                           |
+| Limit                           | Value                                                |
+| ------------------------------- | ---------------------------------------------------- |
+| Saved managed jobs              | 50                                                   |
+| Job name                        | Up to 120 characters. Must be unique, ignoring case. |
+| Cron expression                 | 128 characters                                       |
+| JavaScript source per job       | 32 KiB                                               |
+| Retained execution records      | 200 across all managed jobs                          |
+| Captured messages per execution | 10                                                   |
+| Length of each captured message | 256 characters                                       |
 
-History is a bounded operational record, not an archival audit log. Keep a separate logging or audit mechanism if your application needs longer retention or stronger delivery guarantees.
+History keeps only the most recent executions. Use separate logging or auditing if you need longer retention or stronger delivery guarantees.
 
 ## API
 
-Base path: `/api/pb-cron-manager`. All endpoints require native superuser authentication. The frontend uses the existing dashboard session. Mutations accept JSON and are validated by the backend even when called outside the dashboard.
+All endpoints use `/api/pb-cron-manager` and require superuser authentication. The dashboard reuses the current session. Requests that change data accept JSON. The backend validates them even when they come from outside the dashboard.
 
 | Method and path          | Purpose                                       | Input                                                      |
 | ------------------------ | --------------------------------------------- | ---------------------------------------------------------- |
@@ -147,23 +153,23 @@ Base path: `/api/pb-cron-manager`. All endpoints require native superuser authen
 | `POST /jobs/{id}/run`    | Runs saved code once and waits for completion | `confirm: true`, `revision`, and a unique `requestId`      |
 | `GET /history`           | Reads retained execution history              | Optional `jobId` query parameter                           |
 
-Use the revision returned by the most recent read. Do not automatically substitute a newer revision after a conflict. A manual `requestId` must contain exactly 32 letters or digits. A completed manual request returns HTTP 200 with a `run` object; inspect that record's status to determine whether execution succeeded. A successful HTTP response is not a guarantee that job code succeeded.
+Use the revision from the most recent read. After a conflict, review the job instead of substituting a newer revision automatically. A manual `requestId` must contain exactly 32 letters or digits. A completed manual request returns HTTP 200 with a `run` object. Read its status to find out whether the code succeeded. HTTP 200 alone does not tell you that.
 
 ## Compatibility and validation
 
-This release targets the official **PocketBase v0.40.3** executable. The native dashboard extension API is experimental upstream. Compatibility with older versions, custom builds, or builds without the dashboard has not been implemented. Validate a new PocketBase release before upgrading an instance that depends on this plugin.
+Use the official executable for PocketBase v0.40.0 or later. PocketBase marks its dashboard extension API as experimental. Custom builds and builds without the dashboard are not supported. Check each new PocketBase version before upgrading.
 
-The plugin does not modify the PocketBase executable, core code, authentication rules, collections, backup behavior, or unrelated cron registrations. Managed JavaScript routines can themselves change application data or behavior according to the code an administrator saves.
+The plugin does not modify the PocketBase executable, core code, authentication rules, collections, backup behavior, or other cron registrations. Saved job code can change application data and behavior with the permissions of the PocketBase process.
 
-The plugin disables caching for its public dashboard assets and the shared `/_/extensions.js` entry point so updates can be reloaded. That entry point also includes other installed dashboard extensions; their own asset cache settings are not changed.
+The plugin disables caching for its dashboard assets and the shared `/_/extensions.js` entry point so reloads can fetch updates. That entry point includes other extensions, but their own asset cache settings stay unchanged.
 
-Development includes static review against the target version's source code. **No tests, builds, or server runs were performed.**
+Runtime behavior and Linux installer execution remain unverified. After installation, check job creation, paused and enabled saves, schedule changes, manual runs, execution history, conflicts between superusers, and restart recovery. Check that jobs created elsewhere keep their original controls.
 
 Integration references:
 
-- [Native Crons settings page](https://ganigeorgiev.com/pocketbase/pocketbase/files/ui/src/settings/crons/pageCronsSettings.js?rev=refs%2Ftags%2Fv0.40.3).
-- [Native registered cron list](https://ganigeorgiev.com/pocketbase/pocketbase/files/ui/src/settings/crons/cronsList.js?rev=refs%2Ftags%2Fv0.40.3).
-- [Dashboard extension serving](https://ganigeorgiev.com/pocketbase/pocketbase/files/apis/extensions.go?rev=refs%2Ftags%2Fv0.40.3).
-- [JavaScript runtime](https://ganigeorgiev.com/pocketbase/pocketbase/files/plugins/jsvm/jsvm.go?rev=refs%2Ftags%2Fv0.40.3).
+- [Native Crons settings page](https://ganigeorgiev.com/pocketbase/pocketbase/files/ui/src/settings/crons/pageCronsSettings.js?rev=refs%2Ftags%2Fv0.40.0).
+- [Native registered cron list](https://ganigeorgiev.com/pocketbase/pocketbase/files/ui/src/settings/crons/cronsList.js?rev=refs%2Ftags%2Fv0.40.0).
+- [Dashboard extension serving](https://ganigeorgiev.com/pocketbase/pocketbase/files/apis/extensions.go?rev=refs%2Ftags%2Fv0.40.0).
+- [JavaScript runtime](https://ganigeorgiev.com/pocketbase/pocketbase/files/plugins/jsvm/jsvm.go?rev=refs%2Ftags%2Fv0.40.0).
 
-PocketBase is distributed under the [MIT license, with attribution to Gani Georgiev](https://ganigeorgiev.com/pocketbase/pocketbase/files/LICENSE.md?rev=refs%2Ftags%2Fv0.40.3). That license belongs to the upstream project; this plugin does not include the PocketBase executable or its full source code.
+PocketBase is distributed under the [MIT license, with attribution to Gani Georgiev](https://ganigeorgiev.com/pocketbase/pocketbase/files/LICENSE.md?rev=refs%2Ftags%2Fv0.40.0). That license applies to PocketBase. This package does not include its executable or full source code.

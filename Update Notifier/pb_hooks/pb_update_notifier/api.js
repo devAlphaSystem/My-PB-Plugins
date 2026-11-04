@@ -14,7 +14,7 @@ module.exports.latest = function (e) {
   });
   if (!acquired) {
     e.response.header().set("Retry-After", "15");
-    throw new ApiError(423, "An update check is already in progress. Try again shortly.");
+    throw new ApiError(423, "An update check is running. Try again in 15 seconds.");
   }
 
   try {
@@ -44,7 +44,7 @@ module.exports.latest = function (e) {
         cache.checkedAt = Date.now();
         cache.nextCheckAt = cache.checkedAt + CHECK_INTERVAL;
       } catch (_) {
-        cache.error = "Unable to check official PocketBase releases. The check will be retried automatically.";
+        cache.error = "Could not check PocketBase releases. Checks will resume automatically.";
         cache.nextCheckAt = Date.now() + retryInterval;
       }
       e.app.store().set(PREFIX + "cache", JSON.stringify(cache));

@@ -115,7 +115,7 @@ function managedCrons(list, header, nativeRefresh) {
       if (!current()) return;
       data.actionError = "";
       if (action === "run") {
-        if (result.run.status === "success") app.toasts.success("Cron completed successfully.");
+        if (result.run.status === "success") app.toasts.success("Cron completed.");
         else if (result.run.status === "error") app.toasts.error("Cron execution failed. Check execution history for details.");
         else app.toasts.info("Check execution history for this cron's result.");
       } else {
@@ -123,7 +123,7 @@ function managedCrons(list, header, nativeRefresh) {
       }
     } catch (error) {
       if (!current() || error?.isAbort) return;
-      data.actionError = !error?.status ? "The request result is unknown. Check the jobs and execution history before trying again." : "";
+      data.actionError = !error?.status ? "Could not confirm the request result. Check the jobs list and execution history before retrying." : "";
       app.checkApiError(error);
       return false;
     } finally {
@@ -235,7 +235,7 @@ function managedCrons(list, header, nativeRefresh) {
       form.registrationError = job?.registrationError || "";
       if (!job || job.revision !== form.revision) {
         form.conflict = true;
-        form.conflictMessage = job ? "This job changed in another session. Your editor content has been preserved. Copy it before reloading to merge changes." : "This job no longer exists. Your editor content has been preserved.";
+        form.conflictMessage = job ? "This job changed in another session. Your edits are still in the editor. Copy them before reloading to merge your changes." : "This job no longer exists. Your edits are still in the editor.";
       }
     }
     async function load() {
@@ -248,7 +248,7 @@ function managedCrons(list, header, nativeRefresh) {
       } catch (error) {
         if (valid() && !error?.isAbort) {
           form.conflict = true;
-          form.conflictMessage = error?.status === 404 ? "This job no longer exists. Your editor content has been preserved." : "";
+          form.conflictMessage = error?.status === 404 ? "This job no longer exists. Your edits are still in the editor." : "";
           app.checkApiError(error);
         }
       } finally {
@@ -283,13 +283,13 @@ function managedCrons(list, header, nativeRefresh) {
         );
         if (!valid()) return;
         accept(job);
-        app.toasts.success("Cron saved. The schedule is updated immediately.");
+        app.toasts.success("Cron saved. Enabled schedules take effect immediately.");
         if (close) app.modals.close(modal, true);
       } catch (error) {
         if (!valid() || error?.isAbort) return;
         form.uncertain = !error?.status;
         form.conflict = error?.status === 404;
-        form.conflictMessage = form.conflict ? "This job no longer exists. Your editor content has been preserved." : "";
+        form.conflictMessage = form.conflict ? "This job no longer exists. Your edits are still in the editor." : "";
         remember();
         app.checkApiError(error);
       } finally {
@@ -379,8 +379,8 @@ function managedCrons(list, header, nativeRefresh) {
         t.div({ className: "txt-center", hidden: () => !form.loading }, t.span({ className: "loader" })),
         t.div({ className: "alert warning m-b-sm", hidden: () => !form.conflictMessage }, () => form.conflictMessage),
         t.div({ className: "alert warning m-b-sm", hidden: () => !form.registrationError }, () => form.registrationError),
-        t.div({ className: "alert warning m-b-sm", hidden: () => !form.uncertain || form.saving }, "Saving is paused because the previous request was not acknowledged. Close this editor and inspect the jobs list before creating or saving another job."),
-        t.div({ className: "alert warning m-b-sm", hidden: () => !form.running }, "This cron is running. Editing will become available when execution finishes."),
+        t.div({ className: "alert warning m-b-sm", hidden: () => !form.uncertain || form.saving }, "The server did not confirm the previous save. Close this editor and check the jobs list before creating or saving another job."),
+        t.div({ className: "alert warning m-b-sm", hidden: () => !form.running }, "This cron is running. You can edit it after execution finishes."),
         t.button(
           {
             type: "button",
@@ -414,7 +414,7 @@ function managedCrons(list, header, nativeRefresh) {
                 }),
               ),
             ),
-            t.div({ className: "field-help" }, "Five fields: minute, hour, day of month, month, day of week. Uses the scheduler timezone (UTC by default). When both day fields are restricted, both must match."),
+            t.div({ className: "field-help" }, "Use five fields: minute, hour, day of month, month, and day of week. The schedule uses the scheduler timezone, UTC by default. If both day fields are restricted, both must match."),
           ),
           t.div({ className: "col-12" }, t.div({ className: "field" }, t.input({ id: uid + "_enabled", name: "enabled", type: "checkbox", className: "switch", checked: () => form.values.enabled, onchange: (event) => change("enabled", event.target.checked) }), t.label({ htmlFor: uid + "_enabled" }, "Enable schedule"))),
           t.div({ className: "col-12" }, t.hr({ className: "m-0" })),
@@ -423,7 +423,7 @@ function managedCrons(list, header, nativeRefresh) {
             t.div({ className: "field" }, t.label({ htmlFor: uid + "_code" }, t.i({ className: app.fieldTypes.json.icon, ariaHidden: true }), t.span({ className: "txt" }, "JavaScript")), t.textarea({ id: uid + "_code", name: "code", className: "txt-code", required: true, style: "min-height: 300px; max-height: none;", spellcheck: false, autocorrect: false, autocomplete: "off", autocapitalize: "off", value: () => form.values.code, oninput: (event) => change("code", event.target.value) })),
             t.div(
               { className: "field-help" },
-              "Use $app, job and log(message). __hooks and PocketBase JSVM globals are available. Code runs synchronously; async functions and promises are not supported. There is no hard execution timeout.",
+              "Use $app, job, log(message), and PocketBase runtime globals such as __hooks. Code must run synchronously. Async functions and promises are not supported. There is no execution timeout or cancellation control.",
               t.div({ className: "m-t-5" }, () => app.utils.formattedFileSize(form.codeBytes) + " / " + app.utils.formattedFileSize(data.limits.maxCodeBytes)),
             ),
           ),
@@ -525,7 +525,7 @@ function managedCrons(list, header, nativeRefresh) {
         t.div(
           { className: "block m-b-base" },
           t.p({ className: "txt-sm txt-hint" }, job ? job.name : "All managed jobs, including deleted jobs."),
-          t.p({ className: "txt-sm txt-hint" }, () => "Up to " + history.limit + " recent executions are retained globally. Times are displayed in your local timezone."),
+          t.p({ className: "txt-sm txt-hint" }, () => "The history keeps up to " + history.limit + " recent executions across all managed jobs. Times use your local timezone."),
         ),
         t.div({ className: "txt-center", hidden: () => history.ready || !history.loading }, t.span({ className: "loader" })),
         t.div({ className: "list", hidden: () => !history.ready || !!history.items.length }, t.div({ className: "list-item" }, t.div({ className: "content txt-hint" }, "No executions found."))),
@@ -552,7 +552,7 @@ function managedCrons(list, header, nativeRefresh) {
                     t.tbody(
                       null,
                       [
-                        ["Trigger", run.trigger === "manual" ? "Manual" : "Scheduler / native trigger"],
+                        ["Trigger", run.trigger === "manual" ? "Manual" : "Schedule or native API"],
                         ["Duration", run.status === "running" ? "In progress" : run.durationMs == null ? "Unknown" : run.durationMs + " ms"],
                         ["Finished", run.finished ? app.utils.toLocalDatetime(run.finished) : run.status === "running" ? "Pending" : "Unknown"],
                         ["Job ID", run.jobId],
@@ -853,7 +853,7 @@ function managedCrons(list, header, nativeRefresh) {
         "Dismiss",
       ),
     ),
-    t.p({ className: "txt-sm txt-hint", hidden: () => !data.busy }, "An action is in progress. Running jobs may continue if you leave this page."),
+    t.p({ className: "txt-sm txt-hint", hidden: () => !data.busy }, "A request is in progress. Leaving this page does not cancel a running job."),
     t.button({ type: "button", className: "btn sm outline m-b-sm", hidden: () => cronSession.draft?.owner !== owner, disabled: () => !!data.busy, onclick: () => openEditor("", true) }, "Resume unsaved cron"),
     t.div(
       { className: "field m-b-sm" },
@@ -861,7 +861,7 @@ function managedCrons(list, header, nativeRefresh) {
       t.input({
         id: prefix + "_search",
         type: "search",
-        placeholder: "Name, ID or expression...",
+        placeholder: "Name, ID, or expression",
         value: () => data.search,
         oninput: (event) => {
           data.search = event.target.value;
@@ -879,7 +879,7 @@ document.addEventListener("mount:pageCronsSettings", (event) => {
   const header = registeredJobs?.querySelector(":scope > .flex");
   const refreshButton = header?.querySelector("button");
   if (!list || !header || !refreshButton || content.querySelector('[data-pb="cronManager"]')) return;
-  header.querySelector(".txt-lg").textContent = "App cron jobs";
+  header.querySelector(".txt-lg").textContent = "Cron jobs";
   const help = registeredJobs.querySelector(":scope > .txt-sm");
   if (help?.firstChild?.nodeType === 3) help.firstChild.textContent = "Jobs can be created here or registered programmatically with ";
   registeredJobs.insertBefore(managedCrons(list, header, refreshButton), list);

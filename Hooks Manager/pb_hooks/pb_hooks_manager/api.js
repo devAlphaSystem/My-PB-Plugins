@@ -40,7 +40,7 @@ function validateDraftTree(drafts) {
     const segments = draft.path.split("/");
     for (let i = 1; i < segments.length; i++) {
       if (paths[pathKey(segments.slice(0, i).join("/"))]) {
-        fail(409, "A file path is also needed as a directory: " + draft.path + ". Resolve the conflicting saved drafts first.");
+        fail(409, "Saved drafts use this path as both a file and a directory: " + draft.path + ". Resolve the conflicting saved drafts first.");
       }
     }
   });
@@ -148,7 +148,7 @@ function writeFile(root, name, path, content, previous, maxSize) {
     temporaryExists = true;
     handle.chmod(previous ? root.lstat(name).mode().perm() : 0o600);
     const bytesWritten = handle.writeString(content);
-    if (bytesWritten !== toBytes(content).length) fail(500, "The complete file could not be written.");
+    if (bytesWritten !== toBytes(content).length) fail(500, "Could not write the complete file.");
     handle.sync();
     handle.close();
     handle = null;
@@ -208,7 +208,7 @@ function withRoot(e, callback) {
     acquired = !busy;
     return true;
   });
-  if (!acquired) fail(423, "Another hooks operation is in progress. Try again.");
+  if (!acquired) fail(423, "Another file operation is running. Try again after it finishes.");
   let root;
   let parent;
   let draftsRoot;
@@ -219,7 +219,7 @@ function withRoot(e, callback) {
     parent = $os.openRoot($filepath.dir(__hooks));
     const hooksInfo = parent.lstat(name);
     if (!hooksInfo || !hooksInfo.isDir() || hooksInfo.mode() & (1 << 27)) {
-      fail(400, "The hooks root must be a real directory so saved drafts stay outside the monitored tree.");
+      fail(400, "The hooks directory cannot be a symbolic link. Drafts must stay outside the watched directory.");
     }
     root = parent.openRoot(name);
     const draftsName = name + ".drafts";
@@ -229,7 +229,7 @@ function withRoot(e, callback) {
       draftsInfo = parent.lstat(draftsName);
     }
     if (!draftsInfo.isDir() || draftsInfo.mode() & (1 << 27)) {
-      fail(400, "The draft storage must be a real directory beside the hooks directory.");
+      fail(400, "Draft storage must be a directory beside the hooks directory, not a symbolic link.");
     }
     draftsRoot = parent.openRoot(draftsName);
     const disabledName = name + ".disabled";
@@ -239,7 +239,7 @@ function withRoot(e, callback) {
       disabledInfo = parent.lstat(disabledName);
     }
     if (!disabledInfo.isDir() || disabledInfo.mode() & (1 << 27)) {
-      fail(400, "The disabled storage must be a real directory beside the hooks directory.");
+      fail(400, "Disabled files need a directory beside the hooks directory, not a symbolic link.");
     }
     disabledRoot = parent.openRoot(disabledName);
     const previous = entryInfo(draftsRoot, "state.json") ? readFile(draftsRoot, "state.json", "state.json", MAX_STATE_SIZE) : null;
@@ -279,7 +279,7 @@ function withRoot(e, callback) {
     });
     if (draftBytes > MAX_DRAFT_BYTES) fail(500, "The saved draft state exceeds the combined content limit.");
     const progressPrevious = entryInfo(draftsRoot, "apply.json") ? readFile(draftsRoot, "apply.json", "apply.json", 256 * 1024) : null;
-    if (progressPrevious && !previous) fail(500, "The draft manifest is missing while apply progress exists. Restore the draft storage before continuing.");
+    if (progressPrevious && !previous) fail(500, "state.json is missing, but apply.json exists. Restore the draft storage before continuing.");
     state.apply = progressPrevious ? JSON.parse(progressPrevious.content) : null;
     if (state.apply) {
       if (!Array.isArray(state.apply.completed) || !Number.isInteger(state.apply.total) || state.apply.total < 1 || state.apply.total > MAX_DRAFTS || state.apply.completed.length > state.apply.total || ["applying", "complete", "partial"].indexOf(state.apply.status) === -1) {
@@ -321,7 +321,7 @@ function withRoot(e, callback) {
 }
 
 function validateState(state) {
-  if (state.drafts.length > MAX_DRAFTS) fail(413, "Apply or discard saved drafts before adding more (limit: 100).");
+  if (state.drafts.length > MAX_DRAFTS) fail(413, "The limit is 100 saved drafts. Apply or discard some before adding more.");
   validateDraftTree(state.drafts);
   let size = 0;
   state.drafts.forEach(function (draft) {
@@ -360,7 +360,7 @@ function currentFile(root, path, optionalParent) {
 
 function requireEnabled(context, path) {
   if (currentFile(context.disabledRoot, path, true)) {
-    fail(409, "This path is registered in Hooks Disabled. Enable it before creating, editing or applying changes to it.");
+    fail(409, "This file is disabled. Enable it in Disabled hooks before creating, editing, or applying changes at this path.");
   }
 }
 
@@ -424,7 +424,7 @@ function stageFile(context, body, method, preview) {
   let draft = context.state.drafts.find(function (item) {
     return pathKey(item.path) === pathKey(path);
   });
-  if (draft && draft.inFlight) fail(409, "An interrupted apply needs review. Apply again or discard this saved draft first.");
+  if (draft && draft.inFlight) fail(409, "The previous batch was interrupted. Resume it or discard this saved draft first.");
   const current = currentFile(context.root, path, true);
   const previous = draft || current;
   if (method === "POST") {
@@ -433,9 +433,9 @@ function stageFile(context, body, method, preview) {
     if (draft) checkBase(draft, current);
     if (!preview) {
       if (previous) {
-        if (body.revision === null) fail(409, "The import destination changed. Preview the folder again.");
+        if (body.revision === null) fail(409, "The import destination changed. Review the folder again.");
         requireRevision(previous.revision, body.revision);
-      } else if (body.revision !== null) fail(409, "The import destination changed. Preview the folder again.");
+      } else if (body.revision !== null) fail(409, "The import destination changed. Review the folder again.");
     }
   } else {
     if (!previous) fail(404, "The file or saved draft no longer exists.");
@@ -483,7 +483,7 @@ exports.list = function (e) {
     function visit(directory, prefix, depth, disabled) {
       const entries = directory.fs().readDir(".");
       for (const entry of entries) {
-        if (++entriesCount > MAX_ENTRIES) fail(413, "The active and disabled hooks directories contain too many entries to display (limit: 10000).");
+        if (++entriesCount > MAX_ENTRIES) fail(413, "The active and disabled hooks directories exceed the combined limit of 10000 entries.");
         const name = entry.name();
         if (!allowedSegment(name)) continue;
         const info = directory.lstat(name);
@@ -617,7 +617,7 @@ exports.import = function (e) {
   return withRoot(e, function (context) {
     const preview = body.confirm !== true;
     const previousStatus = status(e, context.state);
-    if (!preview && body.revision !== context.state.revision) fail(409, "The saved drafts changed. Preview the folder again before saving.");
+    if (!preview && body.revision !== context.state.revision) fail(409, "The saved drafts changed. Review the folder again before saving.");
     const files = body.files.map(function (file) {
       return stageFile(context, file, "IMPORT", preview);
     });
@@ -681,7 +681,7 @@ exports.visibility = function (e) {
     });
     if (body.hidden && index === -1) {
       viewFile(context, body.path);
-      if (paths.length >= MAX_ENTRIES) fail(413, "Show hidden hooks before hiding more files (limit: 10000).");
+      if (paths.length >= MAX_ENTRIES) fail(413, "The limit is 10000 hidden paths. Show some hidden hooks before hiding more files.");
       paths.push(body.path);
       saveState(context);
     } else if (!body.hidden && index !== -1) {
@@ -695,7 +695,7 @@ exports.visibility = function (e) {
 exports.activation = function (e) {
   const body = e.requestInfo().body;
   if (!body || typeof body !== "object" || Array.isArray(body) || typeof body.disabled !== "boolean") {
-    fail(400, "Provide the hook path, revision and a boolean disabled value.");
+    fail(400, "Provide the hook path, revision, and a boolean disabled value.");
   }
   const segments = validatePath(body.path);
   return withRoot(e, function (context) {
@@ -734,7 +734,7 @@ function appliedOnDisk(draft, current) {
 function checkBase(draft, current) {
   if (draft.inFlight && appliedOnDisk(draft, current)) return;
   if ((current ? current.revision : null) !== draft.baseRevision) {
-    fail(409, "The file changed on disk: " + draft.path + ". Review it and discard the saved draft before saving a new version.");
+    fail(409, "The saved draft conflicts with the file on disk: " + draft.path + ". Review it and discard the saved draft before saving a new version.");
   }
 }
 
@@ -814,7 +814,7 @@ exports.apply = function (e) {
       try {
         saveProgress(context);
       } catch (_) {
-        fail(500, "Apply was interrupted and its final progress could not be saved. Refresh and review the remaining drafts before retrying.");
+        fail(500, "Applying stopped before the final progress could be saved. Refresh and review the remaining drafts before retrying.");
       }
       return e.json(200, status(e, state));
     }

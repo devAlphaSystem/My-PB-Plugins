@@ -13,45 +13,45 @@
     dashboard='/_/#/collections'
 
     for dependency in uname curl tar gzip mktemp mkdir chmod mv rm; do
-        command -v "$dependency" >/dev/null 2>&1 || fail "Required command is missing: $dependency."
+        command -v "$dependency" >/dev/null 2>&1 || fail "Required command not found: $dependency."
     done
 
     [[ $(uname -s) == Linux ]] || fail 'This installer requires Linux.'
 
     target_dir=$(pwd -P)
     if [[ ${target_dir##*/} == pb_hooks ]]; then
-        [[ ! -L "$PWD" ]] || fail 'Refusing a symbolic link: pb_hooks.'
+        [[ ! -L "$PWD" ]] || fail 'Cannot install through a symbolic link: pb_hooks.'
     else
         target_dir="${target_dir%/}/pb_hooks"
     fi
 
-    [[ ! -L "$target_dir" ]] || fail 'Refusing a symbolic link: pb_hooks.'
+    [[ ! -L "$target_dir" ]] || fail 'Cannot install through a symbolic link: pb_hooks.'
     if [[ -e "$target_dir" ]]; then
-        [[ -d "$target_dir" ]] || fail 'Expected a directory: pb_hooks.'
+        [[ -d "$target_dir" ]] || fail 'pb_hooks exists but is not a directory.'
     else
         mkdir -m 0755 -- "$target_dir"
     fi
-    [[ -w "$target_dir" && -x "$target_dir" ]] || fail 'The current user needs write and traversal permissions on pb_hooks.'
+    [[ -w "$target_dir" && -x "$target_dir" ]] || fail 'The current user needs write and execute permissions on pb_hooks.'
 
     directories=("$plugin" "$plugin/ui")
     files=("$plugin/api.js" "$plugin/ui/main.js" "$plugin.pb.js")
 
     for relative_path in "${directories[@]}"; do
         destination="$target_dir/$relative_path"
-        [[ ! -L "$destination" ]] || fail "Refusing a symbolic link: $relative_path."
+        [[ ! -L "$destination" ]] || fail "Cannot install through a symbolic link: $relative_path."
         if [[ -e "$destination" ]]; then
-            [[ -d "$destination" && -w "$destination" && -x "$destination" ]] || fail "Expected a writable directory: $relative_path."
+            [[ -d "$destination" && -w "$destination" && -x "$destination" ]] || fail "The destination must be a directory with write and execute permissions: $relative_path."
         fi
     done
 
     for relative_path in "${files[@]}"; do
         destination="$target_dir/$relative_path"
-        [[ ! -L "$destination" ]] || fail "Refusing a symbolic link: $relative_path."
-        [[ ! -e "$destination" || -f "$destination" ]] || fail "Expected a regular file: $relative_path."
+        [[ ! -L "$destination" ]] || fail "Cannot install through a symbolic link: $relative_path."
+        [[ ! -e "$destination" || -f "$destination" ]] || fail "The destination must be a regular file: $relative_path."
     done
 
     printf 'Installing %s in %s\n' "$package" "$target_dir"
-    printf 'PocketBase must already be stopped. Only the three plugin files will be installed or replaced.\n'
+    printf 'Keep PocketBase stopped. The installer replaces only the three files for this plugin.\n'
 
     temp_dir=$(mktemp -d "$target_dir/.pb-plugin-install.XXXXXX")
     copy_started=false
@@ -64,9 +64,9 @@
             if [[ $status -eq 0 ]]; then status=1; fi
         fi
         if [[ $status -eq 0 ]]; then
-            printf '%s installed. Start PocketBase using your usual method, reload the dashboard with Ctrl+Shift+R, and open %s.\n' "$package" "$dashboard"
+            printf '%s installed. After all installations finish, start PocketBase, reload the dashboard with Ctrl+Shift+R, and open %s.\n' "$package" "$dashboard"
         elif [[ $copy_started == true ]]; then
-            printf 'Installation did not finish cleanly. Keep PocketBase stopped, resolve the error, and rerun the installer. Some plugin files may already have been replaced.\n' >&2
+            printf 'Installation failed. Keep PocketBase stopped, fix the error, and run the installer again. The installer may already have replaced some plugin files.\n' >&2
         fi
         exit "$status"
     }
@@ -90,7 +90,7 @@
 
     for relative_path in "${files[@]}"; do
         source_file="$temp_dir/$archive_root/$relative_path"
-        [[ -f "$source_file" && ! -L "$source_file" && -s "$source_file" ]] || fail "The download is missing a valid file: $relative_path."
+        [[ -f "$source_file" && ! -L "$source_file" && -s "$source_file" ]] || fail "The archive is missing a valid plugin file: $relative_path."
         chmod 0644 -- "$source_file"
     done
 

@@ -6,8 +6,8 @@ $app.onServe().bindFunc(function (e) {
   try {
     require(__hooks + "/pb_cron_manager/api.js").initialize(e.app);
   } catch (_) {
-    e.app.store().set("pb_cron_manager.startupError", "Cron Manager could not load its storage at startup. Check permissions and saved JSON files, then restart the instance using your usual method to restore all saved schedules.");
-    e.app.logger().error("Cron Manager could not initialize its private storage. Existing app crons are unchanged.");
+    e.app.store().set("pb_cron_manager.startupError", "Cron Manager could not load its storage at startup. Check file permissions and saved JSON files, then restart PocketBase to load jobs and register enabled schedules.");
+    e.app.logger().error("Cron Manager could not initialize its storage. Other cron registrations are unchanged.");
   }
   e.uiExtensions = (e.uiExtensions || []).concat([
     {

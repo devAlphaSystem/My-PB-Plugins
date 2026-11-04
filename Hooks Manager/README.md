@@ -1,27 +1,27 @@
 # PB Hooks Manager
 
-Adds a **Hooks** page to the **PocketBase v0.40.3** admin dashboard menu. The page lets you list, open, create, edit, delete, hide, and disable files in the instance's hooks directory, using the layout, form controls, and CSS classes already available in the dashboard. **Settings > Plugins** contains **Hooks Hidden** to restore visibility and **Hooks Disabled** to re-enable files.
+Adds a Hooks page to the admin dashboard in PocketBase v0.40.0 or later. Use it to browse, create, edit, delete, hide, and disable files in the instance's hooks directory. The page uses the dashboard's layout, form controls, and CSS classes. In Settings > Plugins, use Hidden hooks to show files again and Disabled hooks to re-enable them.
 
-Installation consists of copying three files and restarting the instance using your usual procedure. No additional flags, recompilation, executable replacement, package installation, collection changes, or migrations are required. The plugin does not modify the database.
+Install the plugin by copying three files and restarting PocketBase. It needs no extra flags, recompilation, executable replacement, packages, collection changes, or migrations. The plugin does not modify the database.
 
-**Save draft** saves changes persistently outside `pb_hooks`, without triggering the hooks watcher. **Apply changes** confirms and applies all saved creations, edits, and deletions in one action. Enabling or disabling a file moves it immediately, separately from the draft batch.
+Save draft stores changes outside `pb_hooks` without triggering the hooks watcher. Apply changes asks for confirmation, then applies all saved creations, edits, and deletions. Enabling or disabling a file moves it immediately and is not part of that batch.
 
 ## Installing on an existing instance
 
-On Linux, you can use the [one-command installer](../README.md#one-command-installation-on-linux) instead of copying the files manually. With PocketBase stopped, run this **from the instance's directory or directly inside its `pb_hooks` directory**:
+On Linux, stop PocketBase and run this from the instance's directory or its `pb_hooks` directory:
 
 ```bash
 bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/devAlphaSystem/My-PB-Plugins/main/Hooks%20Manager/install.sh | bash'
 ```
 
-The command runs this folder's standalone `install.sh` and installs or updates only this plugin's three files. If the current directory is named `pb_hooks`, it installs there; otherwise, it uses the direct child `pb_hooks`, creating it if missing. Start PocketBase and reload the dashboard afterward. Requirements and failure handling are documented in the linked installation guide.
+The installer installs or replaces only this plugin's three files from the repository's `main` branch. If the current directory is named `pb_hooks`, it installs there. Otherwise, it uses or creates `pb_hooks` directly inside the current directory. It requires Bash, curl, GNU tar, gzip, and GNU coreutils. See the [repository README](../README.md) for destination checks and failure handling.
 
 For manual installation:
 
-1. Make sure the instance uses the official **PocketBase v0.40.3** executable, with the admin dashboard and JavaScript hooks enabled.
-2. **Stop the instance manually using your usual method.** Copying the plugin files while the native watcher is active may trigger a restart before installation is complete.
-3. Extract the package and **merge** its `pb_hooks` directory into your existing hooks directory. Preserve all existing files. In a default installation, this directory sits alongside the executable and `pb_data`.
-4. Start the instance using your usual method, without adding any arguments for the plugin. Open the admin dashboard, sign in as a superuser, and press **Ctrl+Shift+R** to reload the dashboard assets. **Hooks** will appear in the top menu, at `/_/#/hooks`.
+1. Use the official executable for PocketBase v0.40.0 or later with the admin dashboard and JavaScript hooks enabled.
+2. Stop the instance. Copying files while the hooks watcher is active may restart PocketBase before installation finishes.
+3. Merge the package's `pb_hooks` directory into the instance's hooks directory, preserving all other files. In a default installation, that directory is beside the executable and `pb_data`.
+4. Start the instance, sign in as a superuser, and reload the dashboard with Ctrl+Shift+R. Open Hooks in the top menu at `/_/#/hooks`.
 
 Installed directory structure:
 
@@ -39,73 +39,85 @@ pb_hooks/
             main.js
 ```
 
-If you use `--hooksDir`, copy **the contents** of the package's `pb_hooks` directory into that directory, without creating another `pb_hooks` directory inside it. The plugin uses the actual directory provided by the runtime (`__hooks`). Without `--hooksDir`, PocketBase resolves the location as `pb_data/../pb_hooks`; a custom data directory setting may change this location.
+If you use `--hooksDir`, copy the contents of the package's `pb_hooks` directory into that directory. Do not create another `pb_hooks` directory inside it. The plugin reads its location from `__hooks`. Without `--hooksDir`, PocketBase uses `pb_data/../pb_hooks`. A custom data directory can change that location.
 
-Drafts are stored in a sibling directory whose path is the configured hooks directory path with `.drafts` appended: for example, `pb_hooks.drafts/state.json`. The apply journal is stored in `pb_hooks.drafts/apply.json`. Disabled files use a second sibling directory with `.disabled` appended, preserving their relative paths. The process must be able to create and write to both directories. They are outside `pb_data`; include them in external backups to retain drafts and disabled files. All superusers share the saved changes and disabled files, with revision checks to detect conflicts.
+The plugin appends `.drafts` to the hooks directory path for draft storage. With the default path, drafts use `pb_hooks.drafts/state.json` and apply progress uses `pb_hooks.drafts/apply.json`. Disabled files use a second directory with `.disabled` appended and keep their relative paths. The PocketBase process needs permission to create and write to both directories.
 
-Hidden file paths are also persisted in `state.json`, shared by all superusers, and retained after browser closure or instance restarts. Updating the plugin preserves existing drafts and starts with an empty hidden list if none has been saved. Hiding or showing a file writes only this private state, without changing the active hooks or triggering their watcher.
+These directories are outside `pb_data`. Include them in external backups to retain drafts and disabled files. All superusers share this data. Revision checks detect conflicting edits.
 
-In Docker, keep the hooks, drafts, and disabled directories on persistent storage. The parent directory must allow both sibling directories to be created, or you must provide them beforehand. Keep the hooks and disabled directories on the same filesystem so files can be moved between them. If PocketBase runs as a service, use your usual stop and start procedure. The plugin does not run process manager commands.
+The plugin also saves hidden paths in `state.json`. They apply to all superusers and survive browser closure and instance restarts. Updating the plugin keeps existing drafts. If no hidden list exists, it starts empty. Hiding or showing a file changes only this saved preference, not the active hooks or their watcher.
 
-The PocketBase process needs read and write permissions for the hooks directory. File creation uses hard links to reject names that already exist, so the filesystem must support them.
+In Docker, keep the hooks, drafts, and disabled directories on persistent storage. Allow PocketBase to create the sibling directories or create them beforehand. Keep the hooks and disabled directories on the same filesystem so the plugin can move files between them. If PocketBase runs as a service, stop and start it through your service manager. The plugin does not run process manager commands.
+
+The PocketBase process needs read and write permissions for the hooks directory. The filesystem must support hard links, which the plugin uses to create files without overwriting an existing name.
 
 ## Viewing and managing files
 
-**Hooks** appears before **Settings** in the top menu. The sidebar shares its width preference with **Collections** and **Settings**: resizing it on any of these pages sets the width used when navigating to the others. Form labels sit inside the fields, following the native dashboard styling. The content field uses a monospace textarea, as in **Import collections**, that fills the remaining page height and scrolls internally for long files. Refresh and Copy use matching native circular buttons in the header. Below the editor, usage guidance is aligned to the left and the file or draft timestamp and size to the right in the same row.
+Hooks appears before Settings in the top menu. Its sidebar shares a width setting with Collections and Settings. Resizing one changes the width used on the others. The content field uses a monospace textarea that fills the remaining page height and scrolls for long files. Refresh and Copy are in the header. The file or draft time and size appear below the editor.
 
-- **View:** entering Hooks automatically opens the first visible file in the list. If there are no active files, disabled files, or drafts, the page opens **New file**. If all files are hidden or disabled, it links to the corresponding settings lists and keeps pending changes available to apply. Unsaved editing retained in the tab takes priority when you return to the page. The list and selected file are checked every three seconds while the tab is visible. Changes made by another administrator or directly on the server appear in subsequent checks. This uses polling, not a WebSocket connection, and does not guarantee instant updates.
-- **Refresh and copy:** **Refresh files** reloads the selected file and updates the list, asking for confirmation before discarding unsaved editing or a conflict. While creating a new file, it updates only the list and preserves the editor. The **Copy** icon beside it copies the current editor content, including unsaved changes. Automatic checks never discard unsaved editing.
-- **Hide and show:** click the **Hide** eye icon beside **Copy** to hide the selected file from the sidebar, search, automatic selection, and visible total. Unsaved editing requires confirmation before it is discarded. Hiding only changes visibility. Saved drafts remain pending and are included in **Apply changes**. Open **Settings > Plugins > Hooks Hidden**, then click **Show** beside a file to restore its visibility. Both settings lists refresh every three seconds while visible. If another administrator hides the file you are editing, your unsaved content is preserved with a **Hidden** label. Paths remain hidden until shown again, even if the file is removed externally; missing files are identified in the hidden list and their visibility preference can still be cleared with **Show**. Up to 10,000 hidden paths are allowed, subject to the saved state size limit.
-- **Disable and enable:** click **Disable** in the editor and confirm to move the file out of the active hooks directory. Use **Enable** in **Settings > Plugins > Hooks Disabled** to restore its original path. Apply or discard that file's saved draft first; confirming **Disable** discards unsaved editing. Disabled files must be enabled before creating, editing, deleting, or applying drafts at that path. Enabling preserves the previous visibility preference, and **Show** alone does not enable a disabled file. These moves take effect in the runtime after PocketBase restarts.
-- **Create:** click **New file**, choose a folder under **Directory**, enter a name, and click **Save draft**. Available folders include existing directories and those planned by saved drafts. The new file and any missing parent directories are created in `pb_hooks` only when you apply the changes. For `lib/orders.js`, choose `lib` and enter `orders.js` as the name.
-- **Edit:** open a file, change its contents, and click **Save draft**. The draft is persisted on the server without modifying the active hook file. Ctrl+S also saves only the draft.
-- **Import a folder:** click **Import folder** below **New file**, then **Choose folder** in the drawer. Select the package's `pb_hooks` folder (or another folder containing the desired hooks). Only its contents are merged into the instance's hooks directory: subfolders are preserved without adding another `pb_hooks` level. The drawer reviews every destination as **Added**, **Changed**, or **Unchanged** and identifies updates that replace a saved draft. Click **Save drafts**, then use the existing **Apply changes** confirmation. Re-importing the folder updates matching files and preserves files absent from the upload. Unsaved editor content is preserved; save or discard it before applying. A blank new-file form is cleared after import so it does not block applying.
-- **Drag and drop:** drop a single `.js` file anywhere on the **Hooks** page while the editor is available. During the drag, the editor shows a dashed border, an upload icon, and a message explaining what the drop will change, using the current dashboard theme. The highlight clears when you drop the file, leave the window, or end the drag. In **New file**, this fills the file name and replaces the content, preserving the selected directory. For an existing file, it replaces the entire editor content while keeping the current file's name and path. The file must be UTF-8 text without null characters, within the same **1 MiB** limit. Invalid files leave the name and content unchanged. Dropping updates only the unsaved editing; use **Save draft** and then **Apply changes** to update `pb_hooks`.
-- **Delete:** click **Stage deletion**. An existing file is marked for deletion and removed only when you apply the changes. For a new file that exists only as a draft, this action discards the draft.
-- **Discard:** **Discard saved draft** removes the pending change and preserves the file in `pb_hooks`, including when canceling a pending deletion.
-- **Apply:** review the `create`, `update`, and `delete` indicators, click **Apply changes**, and confirm the batch. Save or discard any unsaved editing before applying changes.
+- Opening Hooks selects the first visible file, unless the tab has unsaved edits to restore. If no files or drafts exist, it opens New file. If all files are hidden or disabled, it links to their settings lists and still lets you apply pending changes.
+- Refresh files reloads the selected file and list. It asks before discarding unsaved edits or a conflict. For a new file, it refreshes only the list. Copy copies the current editor content, including unsaved edits.
+- Hide removes the selected file from the sidebar, search, automatic selection, and visible total. It asks before discarding unsaved edits. Saved drafts stay pending and remain part of Apply changes. To show the file again, open Settings > Plugins > Hidden hooks and click Show.
+- Disable moves the file out of the active hooks directory after confirmation. Apply or discard its saved draft first. Confirming also discards unsaved edits. To restore the original path, open Settings > Plugins > Disabled hooks and click Enable. The runtime loads the change after PocketBase restarts.
+- New file lets you choose a Directory, enter a file name, and Save draft. Folders include existing directories and those needed by saved drafts. Applying creates the file and any missing parent directories. For `lib/orders.js`, choose `lib` and enter `orders.js`.
+- To edit a file, open it, change its contents, and click Save draft or press Ctrl+S. This saves to the server without changing the active hook file.
+- Import folder opens a drawer where you can Choose folder. Select the package's `pb_hooks` folder or another folder of hooks. The import keeps subfolders without adding another `pb_hooks` level. Review the Added, Changed, and Unchanged entries, then click Save drafts and Apply changes. The preview identifies files that will replace saved drafts. Files absent from the upload stay unchanged.
+- Drop one `.js` file on the Hooks page while the editor is open. In New file, this fills the name and replaces the content while keeping the selected directory. For an existing file, it replaces the content but keeps the name and path. The editor shows a drop indicator that clears after the drop or when the drag ends. Invalid files leave the editor unchanged. Use Save draft and Apply changes to write imported content to `pb_hooks`.
+- Stage deletion marks an existing file for removal when you apply changes. For a new file that exists only as a draft, it discards the draft.
+- Discard saved draft removes the pending change and keeps the file in `pb_hooks`. It also cancels a pending deletion.
+- Apply changes asks you to confirm the saved `create`, `update`, and `delete` operations. Save or discard unsaved edits first.
 
-The plugin supports UTF-8 text without null characters, up to **1 MiB per file**, with the extensions `.js`, `.ts`, `.mjs`, `.cjs`, `.json`, `.txt`, `.md`, `.html`, and `.css`. Up to **100 drafts** are allowed, with a combined content limit of **8 MiB**. The file list uses names and metadata; opening a file with a supported extension may still be rejected because of its size or encoding. Paths are limited to 1,024 characters and 20 segments. Listing stops with an error if traversal exceeds 10,000 entries across the active and disabled directories combined.
+The list, selected file, and both settings lists check for changes every three seconds while visible. These checks use polling, not WebSockets, and never discard unsaved edits. If another administrator hides the file you are editing, your content stays in the editor with a Hidden label.
 
-An extension being supported by the editor does not mean PocketBase executes it. In the default runtime, hooks loaded at startup must be directly in the root of `pb_hooks` and end in `.pb.js` or `.pb.ts`. Files in subdirectories are executed only if imported by hooks. The `.pb.ts` extension does not enable TypeScript compilation.
+Hidden paths stay hidden until you click Show, even after someone deletes the file on the server. Missing files appear in Hidden hooks so you can clear the preference. The plugin allows up to 10,000 hidden paths within the saved state size limit. Show does not enable a disabled file. Enable keeps its previous visibility preference. Enable a disabled file before creating, editing, deleting, or applying drafts at its path.
 
-Dot-prefixed files and directories, `node_modules`, symbolic links on the server, and the plugin's own files are blocked. The hooks root and its sibling drafts and disabled directories must be actual directories, not symbolic links; the hooks root cannot be a filesystem root. Both siblings stay outside the watched tree. The plugin does not offer custom renaming or a separate directory manager; applying imported files and enabling or disabling files preserve relative paths and create missing destination folders as needed. Its internal files are protected from editing or disabling through the manager.
+Importing a folder preserves unsaved editor content. Save or discard it before applying. A blank new-file form clears after import so it does not block applying.
 
-Folder selection requires a browser supporting `webkitdirectory` and supplies file contents and relative paths, not a path to a folder on the PocketBase server. The same supported extensions, UTF-8 validation, per-file size limit, and combined draft limits apply. Empty folders are not copied. An invalid, unsupported, protected, disabled, or conflicting destination rejects the entire import before any drafts are saved; files are never silently skipped. If the reviewed files or saved drafts change before saving, review the folder again.
+The editor supports UTF-8 text without null characters, up to 1 MiB per file. Supported extensions are `.js`, `.ts`, `.mjs`, `.cjs`, `.json`, `.txt`, `.md`, `.html`, and `.css`. You can save up to 100 drafts with at most 8 MiB of combined content. A listed file can still fail to open if its size or encoding is invalid. Paths can contain at most 1,024 characters and 20 segments. Listing fails if the active and disabled directories contain more than 10,000 entries combined.
 
-If another administrator changes the version you have open, the editor preserves your content and reports the conflict. Disabling a file in another session also preserves unsaved editing and reports a conflict. Saving, staging a deletion, and discarding a draft require the revision returned when that version was read. Whenever a saved draft exists, opening or refreshing the file shows that draft. Without a pending draft, **Refresh files** reads the active file from `pb_hooks`. Refreshing does not discard a saved draft; use **Discard saved draft** for that action. If the selected file or draft was removed, confirming refresh clears the editor and opens the first visible file when available.
+The editor's supported extensions do not determine which files PocketBase executes. At startup, the default runtime loads hooks directly inside `pb_hooks` whose names end in `.pb.js` or `.pb.ts`. Hooks must import files in subdirectories to execute them. The `.pb.ts` extension does not enable TypeScript compilation.
 
-When a draft is first saved, the revision of the actual file is stored with it. Applying changes checks that revision again: if the actual file has changed, the batch is rejected before any file is modified. Copy your content, discard the saved draft, open the current version, and reconcile the changes. Even if the actual file becomes missing or unreadable, the saved draft remains available to view or discard.
+The plugin blocks dot-prefixed names, `node_modules`, server-side symbolic links, and its own files. The hooks, drafts, and disabled directories cannot be symbolic links. The hooks directory cannot be a filesystem root. Drafts and disabled files stay outside the watched directory. The plugin has no rename action or separate directory manager. Importing, enabling, and disabling files keeps relative paths and creates missing destination folders when needed.
 
-Unsaved editing is retained only in the tab's memory when navigating between pages and is discarded when switching users or closing the tab. Drafts saved on the server survive browser closure and instance restarts.
+Folder selection requires a browser with `webkitdirectory` support. It sends file contents and relative paths, not a server folder path. Imports use the same extension, encoding, and size limits as the editor. Empty folders are not copied. An invalid, unsupported, protected, disabled, or conflicting destination rejects the whole import before saving any drafts. The plugin does not skip files silently. If the files or saved drafts change after preview, review the folder again.
+
+If another administrator changes or disables an open file, the editor keeps your content and reports a conflict. Saving, staging a deletion, and discarding a draft require the revision from the last read. Opening or refreshing a file shows its saved draft if one exists. Otherwise, Refresh files reads the active file from `pb_hooks`. To remove a draft, use Discard saved draft, not refresh. If someone removed the selected file or draft, confirming refresh clears the editor and opens the first visible file if available.
+
+The first draft save records the active file's revision. Apply changes checks it again and rejects the batch if the active file has changed, before modifying any file. Copy your draft, discard it, open the current version, and merge your edits. A draft stays available to view or discard even if the active file is missing or unreadable.
+
+Unsaved edits stay in the tab's memory while you navigate between pages. Switching users or closing the tab discards them. Server-saved drafts survive browser closure and instance restarts.
 
 ## Applying a batch and restarting
 
-**Applying changes uses a single confirmed request, not an atomic transaction across multiple files.** The plugin validates all target files before starting and records the intent and completion of each operation in a separate progress journal. The journal is small; the full draft contents are not rewritten for every file applied.
+**Applying a batch is not an atomic transaction across files.** The plugin checks all targets before starting and records each operation's intent and completion in a progress journal. It does not rewrite full draft contents after every file.
 
-On Linux, the native watcher may restart PocketBase while changes are being applied. Disk errors, forced termination, or a restart can leave a batch partially applied. After a disconnection, the dashboard checks the persisted journal, shows how many file operations were confirmed, and retains the remaining drafts. Clicking **Apply changes** again resumes the pending changes after another confirmation. If an operation wrote a file but was interrupted before its completion was recorded, resuming compares the actual contents with the intended contents to avoid repeating an already completed change. Drafts are not automatically applied at startup, and changes to actual files are not automatically rolled back.
+On Linux, the watcher may restart PocketBase while the plugin is applying changes. Disk errors, forced termination, or a restart can leave a batch partly applied. After a disconnection, the dashboard reads the saved journal, shows confirmed operations, and keeps the remaining drafts. Click Apply changes and confirm again to resume.
 
-Manual restarts must be performed outside the plugin, using the instance's usual service or process management procedure.
+If an operation wrote a file but did not record completion, resuming compares the file with the intended content to avoid repeating the change. The plugin does not apply drafts at startup or undo file changes automatically.
 
-**On Windows**, applying changes modifies the files, but you must restart PocketBase outside the plugin. The native watcher's behavior remains unchanged. The plugin does not block restarts globally, intercept application shutdown, or change backup restoration.
+Use your service or process manager for manual restarts. The plugin has no restart action.
 
-**Applying drafts or enabling/disabling files does not reload hooks that have already been registered.** If the instance does not restart automatically, restart it to load the changes. Modules imported with `require()` may also remain cached. If an enable or disable request loses its connection, refresh the lists before retrying: the file may already have moved. The manager does not execute saved code or validate it through a test run.
+On Windows, applying changes writes the files, but you must restart PocketBase yourself. The plugin does not change the watcher's behavior, block restarts, intercept shutdown, or change backup restoration.
 
-A syntax error or a change to a hook's initialization code can prevent PocketBase from starting again. If that happens, fix the file directly on the server and start the instance using your usual procedure.
+Applying drafts, enabling files, or disabling files does not reload registered hooks. If PocketBase does not restart automatically, restart it to load the changes. Modules loaded with `require()` may also remain cached. If an enable or disable request loses its connection, refresh the lists before retrying. The file may already have moved. The manager does not execute saved code to check it.
+
+A syntax error or an initialization change can prevent PocketBase from starting. If that happens, fix the file directly on the server, then start the instance.
 
 ## Access and file protection
 
-All file operations require native superuser authentication. The frontend uses the dashboard session and the existing PocketBase client; the plugin has no separate account or password.
+All file operations require the existing superuser session. The frontend uses the dashboard's PocketBase client. The plugin has no separate account or password.
 
-JavaScript hooks run with the privileges of the PocketBase process. Allowing a superuser to edit hooks therefore lets them change code executed on the server. This capability must not be exposed to ordinary users of auth collections.
+JavaScript hooks run with the PocketBase process's permissions. A superuser who can edit hooks can change server-side code. Do not grant this access to ordinary auth collection users.
 
-The plugin restricts editable files to the hooks directory and keeps drafts and disabled files in private sibling directories. It rejects paths that escape the allowed directories and symbolic links, and protects its own files. The public dashboard extension serves only `pb_hooks_manager/ui`. **Never expose `pb_hooks`, `pb_hooks.drafts`, or `pb_hooks.disabled` through `publicDir` or your proxy.** Hook and draft contents are retrieved through the authenticated API.
+The plugin limits edits to the hooks directory and keeps drafts and disabled files in private sibling directories. It rejects paths outside those directories and symbolic links, and blocks changes to its own files. The public extension serves only `pb_hooks_manager/ui`. **Never expose `pb_hooks`, `pb_hooks.drafts`, or `pb_hooks.disabled` through `publicDir` or your proxy.** The authenticated API provides hook and draft contents.
 
-Revisions use SHA-256, and writes are coordinated across the plugin's clients. Updating a file prepares a temporary file, syncs its contents, and renames it to the target path. Creating a file uses a hard link to publish it without overwriting an existing name. If the write succeeds but temporary file cleanup fails, the message states that the file was saved; reload it before trying again. This does not coordinate external editors, other processes, or operating system administrators: an external change between validation and the final operation can still cause a race condition. Filesystem transactions and atomic renames are not guaranteed across all platforms, especially Windows.
+Revisions use SHA-256. The plugin coordinates writes made through its API. For updates, it writes and syncs a temporary file, then renames it to the target path. For new files, it uses a hard link to avoid overwriting an existing name. If saving succeeds but temporary file cleanup fails, the error says the file was saved. Reload it before retrying.
+
+These checks do not coordinate external editors or other processes. An external change between validation and writing can still cause a race condition. Filesystem transactions and atomic renames are not guaranteed on every platform, especially Windows.
 
 ## API
 
-Base path: `/api/pb-hooks-manager`. All routes require superuser authentication. Mutating operations accept JSON and are validated by the backend, regardless of the interface state.
+All routes use `/api/pb-hooks-manager` and require superuser authentication. The dashboard reuses the current session. Requests that change data accept JSON. The backend validates them even when they come from outside the dashboard.
 
 | Method and path               | Purpose                                                                    | Input                                                                                                                                |
 | ----------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
@@ -121,30 +133,41 @@ Base path: `/api/pb-hooks-manager`. All routes require superuser authentication.
 | `POST /apply`                 | Applies all saved drafts                                                   | `confirm: true`, the batch `revision`, and a unique `requestId`                                                                      |
 | `GET /status`                 | Retrieves batch status, the latest progress, and the instance identifier   | No body                                                                                                                              |
 
-Use the revision returned by the most recent read. An outdated revision, or an existing name when creating a file, returns HTTP 409. If another file operation is in progress, the API returns HTTP 423; try again later. Do not retry an update by automatically replacing the revision without reviewing the current contents.
+Use the revision from the most recent read. An outdated revision or an existing name for a new file returns HTTP 409. Another file operation in progress returns HTTP 423. Try again later. After a conflict, review the current contents instead of substituting a newer revision automatically.
 
-`POST /import` receives paths relative to the destination hooks directory, with the selected folder's first path segment already removed by the browser. A request without `confirm` validates and returns `files` with `path`, `operation`, `revision`, and pending-draft metadata, plus the batch `revision`. To save, resend the contents with `confirm: true`, that batch revision, and each reviewed file revision (`null` for a new path). The backend rechecks the destinations, existing drafts, conflicts, and combined limits, then persists the entire batch once. Unchanged files do not add drafts. The response includes the updated batch status and `savedCount`. No files or directories under `pb_hooks` are written until **Apply changes**.
+`POST /import` accepts paths relative to the destination hooks directory. The browser removes the selected folder's first path segment before sending them. Without `confirm`, the endpoint validates the request and returns `files` with `path`, `operation`, `revision`, and pending-draft metadata, plus the batch `revision`.
 
-`GET /files` returns active files and drafts in `files`, including hidden entries marked with `hidden: true`. Disabled files are returned separately in `disabledFiles` with `disabled: true`. The `hiddenFiles` list includes hidden active or disabled files and saved hidden paths whose files no longer exist, marked with `missing: true`. `POST /visibility` is an immediate, idempotent preference change that requires no file revision and returns updated batch status. Hiding changes neither API access nor activation.
+To save, resend the contents with `confirm: true`, that batch revision, and each file's reviewed revision. Use `null` for a new path. The backend rechecks destinations, drafts, conflicts, and combined limits, then saves the batch once. Unchanged files do not add drafts. The response includes updated batch status and `savedCount`. The plugin writes nothing under `pb_hooks` until Apply changes.
 
-`POST /activation` uses `disabled: true` to disable and `false` to enable. It requires the source file's latest revision, no saved draft for that path, and an unoccupied destination; conflicts return HTTP 409. Read disabled content and its revision with `GET /file?path=orders.pb.js&disabled=true`. A successful move returns batch status plus `path` and `disabled`, and sets `restartRequired: true` until the instance restarts. Moves are not part of the apply journal.
+`GET /files` returns active files and drafts in `files`, including hidden entries with `hidden: true`. It returns disabled files separately in `disabledFiles` with `disabled: true`. The `hiddenFiles` list includes hidden active and disabled files. It also includes saved hidden paths whose files no longer exist, marked with `missing: true`.
 
-`POST /apply` may return a progress status of `complete` or `partial`; HTTP 200 alone does not mean the entire batch was applied. A subsequent status check identifies an unfinished journal as `interrupted`. If all expected operations were already confirmed, it recognizes completion even if final state compaction was interrupted. Confirmed file operations are listed in `apply.completed`, and `pendingCount` reports the remaining drafts. Reusing the last apply request's identifier only retrieves its result; a confirmed attempt to resume uses a different identifier. The dashboard does not automatically retry mutations after a network failure.
+`POST /visibility` changes the visibility preference immediately and returns updated batch status. It needs no file revision. Repeating the same request has no further effect. Hiding does not change API access or enable or disable a file.
+
+`POST /activation` uses `disabled: true` to disable and `false` to enable. It requires the source file's current revision, no saved draft at that path, and no existing file or directory at the destination. Conflicts return HTTP 409. Read disabled content and its revision with `GET /file?path=orders.pb.js&disabled=true`. A successful move returns batch status, `path`, and `disabled`. It sets `restartRequired: true` until the instance restarts. Moves are not part of the apply journal.
+
+`POST /apply` can report a progress status of `complete` or `partial`. HTTP 200 alone does not mean the whole batch was applied. A later status check marks an unfinished journal as `interrupted`. If every expected operation was confirmed, it reports completion even if final state cleanup was interrupted.
+
+`apply.completed` lists confirmed operations. `pendingCount` counts remaining drafts. Reusing the last apply request's ID only retrieves its result. A confirmed resume request uses a different ID. The dashboard does not automatically retry requests that change data after a network failure.
 
 ## Compatibility and validation
 
-This release targets **PocketBase v0.40.3**. The integration uses the native dashboard extensions API, which is marked as experimental upstream. Compatibility with older versions, custom executables, or builds without the dashboard has not been implemented. Validate any new PocketBase version before upgrading an installation that depends on this plugin.
+Use the official executable for PocketBase v0.40.0 or later. PocketBase marks its dashboard extension API as experimental. Custom executables and builds without the dashboard are not supported. Check each new PocketBase version before upgrading.
 
-The implementation was developed by reviewing the source code for that version. **No tests, builds, or server runs were performed during development.**
+Runtime behavior and Linux installer execution remain unverified. After installation, check:
+
+- Create, edit, delete, import, and discard drafts. Check that active files change only after Apply changes.
+- Hide, show, disable, and enable files. Check the settings lists and restart behavior.
+- Edit the same file as two superusers and change it directly on the server. Check that conflicts preserve unsaved content.
+- Interrupt a batch in a disposable instance. Check its reported progress before resuming and confirm that completed changes are not repeated.
 
 References for the target version:
 
-- [Registering extensions in the HTTP server startup event](https://ganigeorgiev.com/pocketbase/pocketbase/files/core/events.go?rev=refs%2Ftags%2Fv0.40.3).
-- [Native dashboard extension serving](https://ganigeorgiev.com/pocketbase/pocketbase/files/apis/extensions.go?rev=refs%2Ftags%2Fv0.40.3).
-- [Loading extensions before initializing the router](https://ganigeorgiev.com/pocketbase/pocketbase/files/ui/src/main.js?rev=refs%2Ftags%2Fv0.40.3).
-- [Dashboard routes and authenticated access](https://ganigeorgiev.com/pocketbase/pocketbase/files/ui/src/router.js?rev=refs%2Ftags%2Fv0.40.3).
-- [Native Backups page layout](https://ganigeorgiev.com/pocketbase/pocketbase/files/ui/src/settings/backups/pageBackupsSettings.js?rev=refs%2Ftags%2Fv0.40.3) and [list structure](https://ganigeorgiev.com/pocketbase/pocketbase/files/ui/src/settings/backups/backupsList.js?rev=refs%2Ftags%2Fv0.40.3).
-- [Official executable initialization](https://ganigeorgiev.com/pocketbase/pocketbase/files/examples/base/main.go?rev=refs%2Ftags%2Fv0.40.3).
-- [JavaScript hook loading and watching](https://ganigeorgiev.com/pocketbase/pocketbase/files/plugins/jsvm/jsvm.go?rev=refs%2Ftags%2Fv0.40.3).
+- [Registering extensions in the HTTP server startup event](https://ganigeorgiev.com/pocketbase/pocketbase/files/core/events.go?rev=refs%2Ftags%2Fv0.40.0).
+- [Native dashboard extension serving](https://ganigeorgiev.com/pocketbase/pocketbase/files/apis/extensions.go?rev=refs%2Ftags%2Fv0.40.0).
+- [Loading extensions before initializing the router](https://ganigeorgiev.com/pocketbase/pocketbase/files/ui/src/main.js?rev=refs%2Ftags%2Fv0.40.0).
+- [Dashboard routes and authenticated access](https://ganigeorgiev.com/pocketbase/pocketbase/files/ui/src/router.js?rev=refs%2Ftags%2Fv0.40.0).
+- [Native Backups page layout](https://ganigeorgiev.com/pocketbase/pocketbase/files/ui/src/settings/backups/pageBackupsSettings.js?rev=refs%2Ftags%2Fv0.40.0) and [list structure](https://ganigeorgiev.com/pocketbase/pocketbase/files/ui/src/settings/backups/backupsList.js?rev=refs%2Ftags%2Fv0.40.0).
+- [Official executable initialization](https://ganigeorgiev.com/pocketbase/pocketbase/files/examples/base/main.go?rev=refs%2Ftags%2Fv0.40.0).
+- [JavaScript hook loading and watching](https://ganigeorgiev.com/pocketbase/pocketbase/files/plugins/jsvm/jsvm.go?rev=refs%2Ftags%2Fv0.40.0).
 
-PocketBase is distributed under the [MIT license, with attribution to Gani Georgiev](https://ganigeorgiev.com/pocketbase/pocketbase/files/LICENSE.md?rev=refs%2Ftags%2Fv0.40.3). That license belongs to the upstream project; this plugin's package does not include the PocketBase executable or its full source code.
+PocketBase is distributed under the [MIT license, with attribution to Gani Georgiev](https://ganigeorgiev.com/pocketbase/pocketbase/files/LICENSE.md?rev=refs%2Ftags%2Fv0.40.0). That license applies to PocketBase. This package does not include its executable or full source code.
