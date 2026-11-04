@@ -86,7 +86,7 @@ The dashboard provides common schedule presets. You can also enter a custom expr
 
 PocketBase uses **UTC by default**. If application code changes the scheduler's timezone, that timezone also applies to managed jobs. The browser's timezone does not determine when jobs run, and the plugin does not provide a separate timezone per job.
 
-PocketBase requires **both** the day-of-month and day-of-week fields to match when both are restricted. For example, `0 9 1 * 1` runs at 09:00 only when the first day of the month is a Monday. This differs from cron implementations that treat those two restrictions as alternatives. See the native [schedule parser](https://github.com/pocketbase/pocketbase/blob/v0.40.3/tools/cron/schedule.go) and [scheduler](https://github.com/pocketbase/pocketbase/blob/v0.40.3/tools/cron/cron.go).
+PocketBase requires **both** the day-of-month and day-of-week fields to match when both are restricted. For example, `0 9 1 * 1` runs at 09:00 only when the first day of the month is a Monday. This differs from cron implementations that treat those two restrictions as alternatives. See the native [schedule parser](https://ganigeorgiev.com/pocketbase/pocketbase/files/tools/cron/schedule.go?rev=refs%2Ftags%2Fv0.40.3) and [scheduler](https://ganigeorgiev.com/pocketbase/pocketbase/files/tools/cron/cron.go?rev=refs%2Ftags%2Fv0.40.3).
 
 ## Writing JavaScript routines
 
@@ -116,7 +116,7 @@ When history is read, an entry still recorded as running from an earlier instanc
 
 Both states leave the completion time empty and the duration unknown (`finished: ""` and `durationMs: null` in the API); the dashboard displays **Unknown** for those values. Neither state proves whether the code succeeded, failed, or completed some or all of its side effects. Inspect the affected data or external system before running the job again. The plugin does not retry these executions automatically.
 
-History covers managed jobs only. The native cron list can trigger other registered routines, but its successful trigger response does not report whether their code finished successfully, and the plugin cannot reconstruct their results. The upstream [cron API](https://github.com/pocketbase/pocketbase/blob/v0.40.3/apis/cron.go) launches native trigger requests asynchronously.
+History covers managed jobs only. The native cron list can trigger other registered routines, but its successful trigger response does not report whether their code finished successfully, and the plugin cannot reconstruct their results. The upstream [cron API](https://ganigeorgiev.com/pocketbase/pocketbase/files/apis/cron.go?rev=refs%2Ftags%2Fv0.40.3) launches native trigger requests asynchronously.
 
 In the unified dashboard list, a managed job's **Run now** button uses the manager's confirmed execution endpoint and records `trigger: "manual"`. Other native jobs retain their original run action. A timer tick or a direct call to the native `/api/crons/{nativeId}` endpoint for a managed job still records `trigger: "schedule"`: the native callback does not distinguish those two sources.
 
@@ -161,9 +161,9 @@ Development includes static review against the target version's source code. **N
 
 Integration references:
 
-- [Native Crons settings page](https://github.com/pocketbase/pocketbase/blob/v0.40.3/ui/src/settings/crons/pageCronsSettings.js).
-- [Native registered cron list](https://github.com/pocketbase/pocketbase/blob/v0.40.3/ui/src/settings/crons/cronsList.js).
-- [Dashboard extension serving](https://github.com/pocketbase/pocketbase/blob/v0.40.3/apis/extensions.go).
-- [JavaScript runtime](https://github.com/pocketbase/pocketbase/blob/v0.40.3/plugins/jsvm/jsvm.go).
+- [Native Crons settings page](https://ganigeorgiev.com/pocketbase/pocketbase/files/ui/src/settings/crons/pageCronsSettings.js?rev=refs%2Ftags%2Fv0.40.3).
+- [Native registered cron list](https://ganigeorgiev.com/pocketbase/pocketbase/files/ui/src/settings/crons/cronsList.js?rev=refs%2Ftags%2Fv0.40.3).
+- [Dashboard extension serving](https://ganigeorgiev.com/pocketbase/pocketbase/files/apis/extensions.go?rev=refs%2Ftags%2Fv0.40.3).
+- [JavaScript runtime](https://ganigeorgiev.com/pocketbase/pocketbase/files/plugins/jsvm/jsvm.go?rev=refs%2Ftags%2Fv0.40.3).
 
-PocketBase is distributed under the [MIT license, with attribution to Gani Georgiev](https://github.com/pocketbase/pocketbase/blob/v0.40.3/LICENSE.md). That license belongs to the upstream project; this plugin does not include the PocketBase executable or its full source code.
+PocketBase is distributed under the [MIT license, with attribution to Gani Georgiev](https://ganigeorgiev.com/pocketbase/pocketbase/files/LICENSE.md?rev=refs%2Ftags%2Fv0.40.3). That license belongs to the upstream project; this plugin does not include the PocketBase executable or its full source code.

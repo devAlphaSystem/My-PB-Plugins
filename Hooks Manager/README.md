@@ -139,12 +139,12 @@ The implementation was developed by reviewing the source code for that version. 
 
 References for the target version:
 
-- [Registering extensions in the HTTP server startup event](https://github.com/pocketbase/pocketbase/blob/v0.40.3/core/events.go).
-- [Native dashboard extension serving](https://github.com/pocketbase/pocketbase/blob/v0.40.3/apis/extensions.go).
-- [Loading extensions before initializing the router](https://github.com/pocketbase/pocketbase/blob/v0.40.3/ui/src/main.js).
-- [Dashboard routes and authenticated access](https://github.com/pocketbase/pocketbase/blob/v0.40.3/ui/src/router.js).
-- [Native Backups page layout](https://github.com/pocketbase/pocketbase/blob/v0.40.3/ui/src/settings/backups/pageBackupsSettings.js) and [list structure](https://github.com/pocketbase/pocketbase/blob/v0.40.3/ui/src/settings/backups/backupsList.js).
-- [Official executable initialization](https://github.com/pocketbase/pocketbase/blob/v0.40.3/examples/base/main.go).
-- [JavaScript hook loading and watching](https://github.com/pocketbase/pocketbase/blob/v0.40.3/plugins/jsvm/jsvm.go).
+- [Registering extensions in the HTTP server startup event](https://ganigeorgiev.com/pocketbase/pocketbase/files/core/events.go?rev=refs%2Ftags%2Fv0.40.3).
+- [Native dashboard extension serving](https://ganigeorgiev.com/pocketbase/pocketbase/files/apis/extensions.go?rev=refs%2Ftags%2Fv0.40.3).
+- [Loading extensions before initializing the router](https://ganigeorgiev.com/pocketbase/pocketbase/files/ui/src/main.js?rev=refs%2Ftags%2Fv0.40.3).
+- [Dashboard routes and authenticated access](https://ganigeorgiev.com/pocketbase/pocketbase/files/ui/src/router.js?rev=refs%2Ftags%2Fv0.40.3).
+- [Native Backups page layout](https://ganigeorgiev.com/pocketbase/pocketbase/files/ui/src/settings/backups/pageBackupsSettings.js?rev=refs%2Ftags%2Fv0.40.3) and [list structure](https://ganigeorgiev.com/pocketbase/pocketbase/files/ui/src/settings/backups/backupsList.js?rev=refs%2Ftags%2Fv0.40.3).
+- [Official executable initialization](https://ganigeorgiev.com/pocketbase/pocketbase/files/examples/base/main.go?rev=refs%2Ftags%2Fv0.40.3).
+- [JavaScript hook loading and watching](https://ganigeorgiev.com/pocketbase/pocketbase/files/plugins/jsvm/jsvm.go?rev=refs%2Ftags%2Fv0.40.3).
 
-PocketBase is distributed under the [MIT license, with attribution to Gani Georgiev](https://github.com/pocketbase/pocketbase/blob/v0.40.3/LICENSE.md). That license belongs to the upstream project; this plugin's package does not include the PocketBase executable or its full source code.
+PocketBase is distributed under the [MIT license, with attribution to Gani Georgiev](https://ganigeorgiev.com/pocketbase/pocketbase/files/LICENSE.md?rev=refs%2Ftags%2Fv0.40.3). That license belongs to the upstream project; this plugin's package does not include the PocketBase executable or its full source code.

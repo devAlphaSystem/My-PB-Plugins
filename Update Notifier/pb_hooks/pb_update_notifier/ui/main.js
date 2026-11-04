@@ -1,4 +1,4 @@
-const releasesUrl = "https://github.com/pocketbase/pocketbase/releases";
+const releasesUrl = "https://ganigeorgiev.com/pocketbase/pocketbase/releases";
 const requestKey = "pb_update_notifier_" + app.utils.randomString();
 const retryInterval = 15 * 60 * 1000;
 
@@ -23,7 +23,7 @@ function parseVersion(value) {
 
 function syncNotice(latestVersion = "") {
   const links = app.store.creditLinks;
-  const currentIndex = links.findIndex((link) => link.href === releasesUrl && link.label.startsWith("PocketBase "));
+  const currentIndex = links.findIndex((link) => link.label.startsWith("PocketBase "));
   const noticeIndex = links.findIndex((link) => link.pbUpdateNotifier === true);
   const current = currentIndex >= 0 ? parseVersion(links[currentIndex].label.slice("PocketBase ".length)) : null;
   const latest = parseVersion(latestVersion);
@@ -43,7 +43,7 @@ function syncNotice(latestVersion = "") {
     return;
   }
 
-  const href = releasesUrl + "/tag/" + encodeURIComponent(latestVersion);
+  const href = releasesUrl + "?expr=" + encodeURIComponent('tag="' + latestVersion + '"');
   const label = "Update available: " + (latestVersion.startsWith("v") ? latestVersion : "v" + latestVersion);
   if (noticeIndex >= 0) {
     links[noticeIndex].href = href;

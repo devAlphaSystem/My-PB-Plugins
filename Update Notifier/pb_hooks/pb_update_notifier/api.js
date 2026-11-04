@@ -25,26 +25,26 @@ module.exports.latest = function (e) {
       let retryInterval = RETRY_INTERVAL;
       try {
         const response = $http.send({
-          url: "https://api.github.com/repos/pocketbase/pocketbase/releases/latest",
+          url: "https://ganigeorgiev.com/api/collections/releases/records?perPage=1&skipTotal=1&sort=-semver&filter=" + encodeURIComponent('draft=false && channel.name="default" && channel.repository.name="pocketbase" && channel.repository.project.name="pocketbase"'),
           method: "GET",
           headers: {
-            Accept: "application/vnd.github+json",
+            Accept: "application/json",
             "User-Agent": "PB-Update-Notifier",
-            "X-GitHub-Api-Version": "2026-03-10",
           },
           timeout: 10,
         });
         if (response.statusCode === 403 || response.statusCode === 429) retryInterval = CHECK_INTERVAL;
         if (response.statusCode !== 200) throw new Error("The release request failed.");
 
-        const release = response.json;
-        if (!release || release.draft !== false || release.prerelease !== false || typeof release.tag_name !== "string" || release.tag_name.length > 80 || !RELEASE_PATTERN.test(release.tag_name)) throw new Error("The release response is invalid.");
+        const result = response.json;
+        const release = result && Array.isArray(result.items) && result.items.length === 1 ? result.items[0] : null;
+        if (!release || release.draft !== false || typeof release.tag !== "string" || release.tag.length > 80 || !RELEASE_PATTERN.test(release.tag)) throw new Error("The release response is invalid.");
 
-        cache.latestVersion = release.tag_name;
+        cache.latestVersion = release.tag;
         cache.checkedAt = Date.now();
         cache.nextCheckAt = cache.checkedAt + CHECK_INTERVAL;
       } catch (_) {
-        cache.error = "Unable to check PocketBase releases on GitHub. The check will be retried automatically.";
+        cache.error = "Unable to check official PocketBase releases. The check will be retried automatically.";
         cache.nextCheckAt = Date.now() + retryInterval;
       }
       e.app.store().set(PREFIX + "cache", JSON.stringify(cache));

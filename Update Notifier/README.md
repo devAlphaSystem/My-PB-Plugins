@@ -1,6 +1,6 @@
 # PB Update Notifier
 
-Adds an **Update available: v...** link immediately after the current PocketBase version in the admin dashboard footer. The link opens the corresponding official GitHub release in a new tab. The current version and Docs link remain in place.
+Adds an **Update available: v...** link immediately after the current PocketBase version in the admin dashboard footer. The link opens the corresponding official release on `ganigeorgiev.com` in a new tab. The current version and Docs link remain in place.
 
 The plugin follows the same three-file structure as Hooks Manager and Cron Manager and works independently of both. It extends the native `app.store.creditLinks` list, so the same notice appears on every page using the dashboard's credits component, including the Hooks page. It uses the existing typography, icons, link styling, and light/dark theme.
 
@@ -35,22 +35,22 @@ pb_hooks/
             main.js
 ```
 
-For a custom `--hooksDir`, copy the contents of this package's `pb_hooks` directory directly into that directory. The plugin uses the runtime's actual `__hooks` path. No extra flags, packages, compilation, collections, migrations, or writable storage are required. The PocketBase process needs read access to the installed files and outbound HTTPS access to `api.github.com`.
+For a custom `--hooksDir`, copy the contents of this package's `pb_hooks` directory directly into that directory. The plugin uses the runtime's actual `__hooks` path. No extra flags, packages, compilation, collections, migrations, or writable storage are required. The PocketBase process needs read access to the installed files and outbound HTTPS access to `ganigeorgiev.com`.
 
 ## Update checks
 
 - The first check runs when an authenticated superuser opens the dashboard in a visible, online tab. Checks resume when returning to the tab or reconnecting.
-- The backend requests GitHub's latest full release for `pocketbase/pocketbase`. Drafts, prereleases, and invalid version tags are rejected. It uses the release designated as latest, rather than the first entry in the releases list, which may belong to a backport branch.
+- The backend requests the official BugStage release API on `ganigeorgiev.com`, using the same endpoint and semantic-version ordering as PocketBase's native updater. It selects one release from the `default` channel for the `pocketbase/pocketbase` repository, sorted by `-semver`, rather than by publication date, which may select a backport. Drafts, prereleases, and invalid version tags are rejected.
 - A successful response is cached in server memory for **one hour**, shared across tabs and superusers. Only one outbound check runs at a time. An open, visible dashboard checks again when that cache expires; this is polling, not an instant release notification.
-- The version comes from the native footer's existing `PocketBase v...` credit entry. Comparison uses numeric major, minor, and patch components. Equal or older releases do not show a notice. Build metadata does not affect ordering; a full release is newer than a prerelease with the same version numbers.
+- The version comes from the native footer's existing `PocketBase v...` credit entry, identified by its label rather than its release URL. Comparison uses numeric major, minor, and patch components. Equal or older releases do not show a notice. Build metadata does not affect ordering; a full release is newer than a prerelease with the same version numbers.
 - Clicking the notice opens the release notes. The plugin does not install an update, download a binary, execute shell commands, or restart PocketBase.
 - Signing out removes the notice and stops scheduled checks. Responses from an earlier user session are ignored.
 
-For example, a footer showing `PocketBase v0.40.3` gains **Update available: v0.40.4** when GitHub returns that newer release. No notice is added when both versions are `v0.40.4`.
+For example, a footer showing `PocketBase v0.40.3` gains **Update available: v0.40.4** when the release API returns that newer release. No notice is added when both versions are `v0.40.4`.
 
-GitHub requests have a **10-second timeout**. Network failures or invalid responses produce HTTP 503 and are cached for **15 minutes**; HTTP 403 and 429 responses defer the next outbound attempt for **one hour**. Concurrent checks return HTTP 423 and are retried by the dashboard after 15 seconds. Failed checks clear the notice and retry without recurring error toasts. **The absence of a notice does not prove that the instance is up to date when checks are failing.**
+Release requests have a **10-second timeout**. Network failures or invalid responses produce HTTP 503 and are cached for **15 minutes**; HTTP 403 and 429 responses defer the next outbound attempt for **one hour**. Concurrent checks return HTTP 423 and are retried by the dashboard after 15 seconds. Failed checks clear the notice and retry without recurring error toasts. **The absence of a notice does not prove that the instance is up to date when checks are failing.**
 
-The cache is discarded when PocketBase restarts. It is not stored in the database or on disk. Requests to GitHub use fixed public request headers and never forward the dashboard session or require a GitHub token. After upgrading PocketBase, reload the dashboard to refresh its displayed version before checking the notice.
+The cache is discarded when PocketBase restarts. It is not stored in the database or on disk. Requests to the release host use fixed public request headers and never forward the dashboard session or require a token. After upgrading PocketBase, reload the dashboard to refresh its displayed version before checking the notice.
 
 ## API
 
@@ -59,7 +59,7 @@ The cache is discarded when PocketBase restarts. It is not stored in the databas
 | Field               | Meaning                                                    |
 | ------------------- | ---------------------------------------------------------- |
 | `latestVersion`     | Validated stable release tag from the official repository. |
-| `checkedAt`         | Successful GitHub check time as Unix milliseconds.         |
+| `checkedAt`         | Successful release check time as Unix milliseconds.        |
 | `retryAfterSeconds` | Seconds remaining until the server cache expires.          |
 
 HTTP 423 indicates a check is already running. HTTP 503 indicates the last release check failed. Both include a `Retry-After` header. Successful polling requests skip the activity log using the same middleware as the other plugins.
@@ -68,14 +68,14 @@ HTTP 423 indicates a check is already running. HTTP 503 indicates the last relea
 
 The implementation targets the official **PocketBase v0.40.3** dashboards. Their native credits components were compared and are identical. Custom dashboards that change or remove the standard version credit are not supported. The dashboard extension API is experimental upstream; review compatibility before adopting a future version.
 
-Validation consisted of static code review, checking integration references, and reading the public GitHub release response. **No tests, builds, installer runs, or PocketBase server runs were performed.**
+Validation consisted of static code review, checking integration references, and reading the public BugStage release response and PocketBase's native updater source. The default-channel query, `items`/`tag`/`draft` response fields, semantic-version ordering, and release-link query format were checked against the current upstream implementation. **No tests, builds, installer runs, or PocketBase server runs were performed.**
 
 Manual verification after installation should cover a newer release, the same version, an older release, numeric ordering such as `0.40.9` to `0.40.10`, navigation between Collections/Settings/Hooks, sign-out/sign-in, concurrent tabs, network failures, and light/dark and narrow layouts.
 
 Integration references:
 
-- [Native credits component](https://github.com/pocketbase/pocketbase/blob/v0.40.3/ui/src/base/credits.js).
-- [Shared dashboard store and credit links](https://github.com/pocketbase/pocketbase/blob/v0.40.3/ui/src/store.js).
-- [Native dashboard extension serving](https://github.com/pocketbase/pocketbase/blob/v0.40.3/apis/extensions.go).
+- [Native credits component](https://ganigeorgiev.com/pocketbase/pocketbase/files/ui/src/base/credits.js?rev=refs%2Ftags%2Fv0.40.3).
+- [Shared dashboard store and credit links](https://ganigeorgiev.com/pocketbase/pocketbase/files/ui/src/store.js?rev=refs%2Ftags%2Fv0.40.3).
+- [Native dashboard extension serving](https://ganigeorgiev.com/pocketbase/pocketbase/files/apis/extensions.go?rev=refs%2Ftags%2Fv0.40.3).
 - [PocketBase HTTP request helper](https://pocketbase.io/docs/js-sending-http-requests/).
-- [GitHub latest release endpoint](https://docs.github.com/en/rest/releases/releases#get-the-latest-release).
+- [Native BugStage release query](https://ganigeorgiev.com/pocketbase/pocketbase/files/plugins/update/update.go?rev=refs%2Ftags%2Fv0.41.1).

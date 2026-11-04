@@ -77,8 +77,8 @@ Linux installers have not been executed. No PocketBase source changes, frontend 
 
 Integration references:
 
-- [Native Collections page and footer](https://github.com/pocketbase/pocketbase/blob/v0.40.3/ui/src/collections/pageCollections.js).
-- [Native record list and field rendering](https://github.com/pocketbase/pocketbase/blob/v0.40.3/ui/src/records/recordsList.js).
-- [Dashboard extension loading before router initialization](https://github.com/pocketbase/pocketbase/blob/v0.40.3/ui/src/main.js).
-- [Native dashboard extension serving](https://github.com/pocketbase/pocketbase/blob/v0.40.3/apis/extensions.go).
+- [Native Collections page and footer](https://ganigeorgiev.com/pocketbase/pocketbase/files/ui/src/collections/pageCollections.js?rev=refs%2Ftags%2Fv0.40.3).
+- [Native record list and field rendering](https://ganigeorgiev.com/pocketbase/pocketbase/files/ui/src/records/recordsList.js?rev=refs%2Ftags%2Fv0.40.3).
+- [Dashboard extension loading before router initialization](https://ganigeorgiev.com/pocketbase/pocketbase/files/ui/src/main.js?rev=refs%2Ftags%2Fv0.40.3).
+- [Native dashboard extension serving](https://ganigeorgiev.com/pocketbase/pocketbase/files/apis/extensions.go?rev=refs%2Ftags%2Fv0.40.3).
 - [PocketBase realtime API](https://pocketbase.io/docs/api-realtime/).
