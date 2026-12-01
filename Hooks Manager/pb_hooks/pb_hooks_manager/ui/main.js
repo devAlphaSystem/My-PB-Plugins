@@ -687,8 +687,8 @@ function pageHooks(route) {
     data.error = "";
     data.recoveryError = "";
     try {
-      if (files.length !== 1 || !/\.js$/i.test(files[0].name)) {
-        throw new Error("Drop a single .js file.");
+      if (files.length !== 1) {
+        throw new Error("Drop a single file.");
       }
       const file = files[0];
       const content = await readImportFile(file);
@@ -1317,13 +1317,13 @@ function pageHooks(route) {
               style: "position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 20px; border: 2px dashed var(--accentColor); border-radius: inherit; background: color-mix(in srgb, var(--surfaceColor), transparent 6%); color: var(--surfaceTxtColor); pointer-events: none; overflow-wrap: anywhere;",
             },
             t.i({ className: "ri-upload-cloud-line", ariaHidden: true, style: "font-size: 48px; color: var(--accentColor);" }),
-            t.p({ className: "txt-lg txt-bold" }, "Drop a .js file here"),
+            t.p({ className: "txt-lg txt-bold" }, "Drop a file here"),
             t.p({ className: "txt-hint" }, () => (data.isNew ? "Use the dropped file's name and content in the selected directory." : "Replace all content in " + data.path + ".")),
           ),
         ),
         t.div(
           { className: "field-help flex flex-nowrap gap-sm m-b-sm", style: "flex: 0 0 auto;" },
-          t.span(null, "Drop one UTF-8 .js file, up to ", () => app.utils.formattedFileSize(data.maxFileSize), ". Click Save draft, then Apply changes to write it to pb_hooks."),
+          t.span(null, "Drop one UTF-8 text file (.js, .ts, .mjs, .cjs, .json, .txt, .md, .html, or .css), up to ", () => app.utils.formattedFileSize(data.maxFileSize), ". Click Save draft, then Apply changes to write it to pb_hooks."),
           t.span(
             { className: "m-l-auto txt-right", hidden: () => data.isNew || !data.modified },
             () => (data.pending ? "Draft saved: " : "File modified: "),
