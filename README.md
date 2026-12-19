@@ -1,6 +1,6 @@
 # PocketBase Plugins
 
-I created these four plugins for my own PocketBase instances. They add tools to the admin dashboard and use its existing components and styles.
+I created these five plugins for my own PocketBase instances. They add tools to the admin dashboard and use its existing components and styles.
 
 Use PocketBase v0.40.0 or later with the official admin dashboard and JavaScript hooks enabled. Check plugin compatibility before upgrading to a newer release.
 
@@ -78,22 +78,39 @@ or
 bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/devAlphaSystem/My-PB-Plugins/main/install.sh | bash -s -- "$@"' -- --collections-live
 ```
 
+## [Database Insights](Database%20Insights/README.md)
+
+Adds a Database page that compares current use with SQLite and collection limits. Monitor record writes per second or run a detailed scan for storage distribution, record counts, field usage and records near or over a limit.
+
+### One-command installation on Linux
+
+```bash
+bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/devAlphaSystem/My-PB-Plugins/main/Database%20Insights/install.sh | bash'
+```
+
+or
+
+```bash
+bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/devAlphaSystem/My-PB-Plugins/main/install.sh | bash -s -- "$@"' -- --database-insights
+```
+
 After installation, start PocketBase and reload the admin dashboard with Ctrl+Shift+R. Download commands use the files published on the repository's `main` branch.
 
 ## Install multiple plugins on Linux
 
-The root `install.sh` installs or updates the plugins you select. To select all four:
+The root `install.sh` installs or updates the plugins you select. This command selects all five.
 
 ```bash
-bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/devAlphaSystem/My-PB-Plugins/main/install.sh | bash -s -- "$@"' -- --hooks-manager --cron-manager --update-notifier --collections-live
+bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/devAlphaSystem/My-PB-Plugins/main/install.sh | bash -s -- "$@"' -- --hooks-manager --cron-manager --update-notifier --collections-live --database-insights
 ```
 
-| Argument             | Plugin           |
-| -------------------- | ---------------- |
-| `--hooks-manager`    | Hooks Manager    |
-| `--cron-manager`     | Cron Manager     |
-| `--update-notifier`  | Update Notifier  |
-| `--collections-live` | Collections Live |
+| Argument              | Plugin            |
+| --------------------- | ----------------- |
+| `--hooks-manager`     | Hooks Manager     |
+| `--cron-manager`      | Cron Manager      |
+| `--update-notifier`   | Update Notifier   |
+| `--collections-live`  | Collections Live  |
+| `--database-insights` | Database Insights |
 
 Keep the `--` after the closing quote so Bash passes the following plugin flags to the installer. Use `--help` instead of plugin flags to display usage without installing anything.
 

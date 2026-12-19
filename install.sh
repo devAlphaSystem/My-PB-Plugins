@@ -10,14 +10,15 @@
 
     usage() {
         printf '%s\n' \
-            'Usage: bash install.sh [--hooks-manager] [--cron-manager] [--update-notifier] [--collections-live]' \
+            'Usage: bash install.sh [--hooks-manager] [--cron-manager] [--update-notifier] [--collections-live] [--database-insights]' \
             '' \
             'Select one or more plugins to install or update:' \
-            '  --hooks-manager    Install or update Hooks Manager.' \
-            '  --cron-manager     Install or update Cron Manager.' \
-            '  --update-notifier  Install or update Update Notifier.' \
-            '  --collections-live Install or update Collections Live.' \
-            '  --help, -h         Show this help without installing.'
+            '  --hooks-manager     Install or update Hooks Manager.' \
+            '  --cron-manager      Install or update Cron Manager.' \
+            '  --update-notifier   Install or update Update Notifier.' \
+            '  --collections-live  Install or update Collections Live.' \
+            '  --database-insights Install or update Database Insights.' \
+            '  --help, -h          Show this help without installing.'
     }
 
     packages=()
@@ -28,6 +29,7 @@
             --cron-manager) package='Cron Manager' ;;
             --update-notifier) package='Update Notifier' ;;
             --collections-live) package='Collections Live' ;;
+            --database-insights) package='Database Insights' ;;
             --help|-h) show_help=true; continue ;;
             *) usage >&2; fail "Unknown argument: $argument." ;;
         esac
