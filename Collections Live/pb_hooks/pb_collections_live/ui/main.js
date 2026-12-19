@@ -494,6 +494,33 @@ app.components.recordsList = function (propsArg = {}) {
     },
     t.style({
       textContent: `
+      @media (width > 600px) {
+        [data-pb-live-list] > .records-table {
+          table-layout: fixed;
+          font-variant-numeric: tabular-nums;
+
+          & > thead > tr > th {
+            &.col-bulk-select { width: 62px; }
+            &.col-meta { width: calc(10px + var(--smBtnHeight) + var(--spacing)); }
+            &.sort-handle {
+              /* Reserve room for the field icon, cell padding and sort arrow. */
+              width: max(var(--pbLiveFieldWidth, 240px), calc(80px + var(--pbLiveNameWidth)));
+            }
+            &.sort-handle > .inline-flex { max-width: 100%; }
+            &.col-field-type-bool { --pbLiveFieldWidth: 120px; }
+            &.col-field-type-number { --pbLiveFieldWidth: 160px; }
+            &.col-field-type-select { --pbLiveFieldWidth: 180px; }
+            &.col-field-type-file { --pbLiveFieldWidth: 200px; }
+            &.col-field-type-date, &.col-field-type-autodate { --pbLiveFieldWidth: 220px; }
+            &.col-field-type-relation { --pbLiveFieldWidth: 260px; }
+            &.col-field-type-json { --pbLiveFieldWidth: 280px; }
+            &.col-field-type-editor { --pbLiveFieldWidth: 400px; }
+            &.col-field-name-id { --pbLiveFieldWidth: 190px; }
+          }
+          & > tbody { overflow-wrap: anywhere; }
+          & > tbody > tr > td.col-field-type-number { white-space: normal; }
+        }
+      }
       [data-pb-live-list] > .records-table > tbody > tr[data-pb-live-highlight] {
         --pbCollectionsLiveHighlightColor: var(--surfaceInfoColor);
         background-color: var(--pbCollectionsLiveHighlightColor);
@@ -517,7 +544,8 @@ app.components.recordsList = function (propsArg = {}) {
             fields().map((field) =>
               t.th(
                 {
-                  rid: field.id + "/" + field.name,
+                  rid: field.id + "/" + field.name + "/" + field.type,
+                  style: "--pbLiveNameWidth: " + Math.min(field.name.length, 30) + "ch;",
                   hidden: () => hidden(field),
                   className: () => "sort-handle col-field-type-" + field.type + " col-field-name-" + field.name + (props.sort === "-" + field.name ? " desc" : props.sort === field.name || props.sort === "+" + field.name ? " asc" : ""),
                   onclick: () => {
@@ -525,7 +553,7 @@ app.components.recordsList = function (propsArg = {}) {
                     props.onchange(props.filter, props.sort);
                   },
                 },
-                t.div({ className: "inline-flex gap-5" }, t.i({ ariaHidden: true, className: field.primaryKey ? "ri-key-line" : app.fieldTypes[field.type]?.icon || app.utils.fallbackFieldIcon }), t.span({ className: "txt", textContent: () => field.name })),
+                t.div({ className: "inline-flex gap-5" }, t.i({ ariaHidden: true, className: field.primaryKey ? "ri-key-line" : app.fieldTypes[field.type]?.icon || app.utils.fallbackFieldIcon }), t.span({ className: "txt txt-ellipsis", title: field.name, textContent: () => field.name })),
               ),
             ),
           t.th({ className: "col-meta" }, columnsButton()),

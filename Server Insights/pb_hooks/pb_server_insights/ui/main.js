@@ -250,12 +250,12 @@ function table(label, headings, rows) {
       onunmount: () => observer.disconnect(),
     },
     t.table(
-      { className: "responsive-table", ariaLabel: label },
+      { className: "responsive-table", ariaLabel: label, style: "table-layout: fixed; overflow-wrap: anywhere; font-variant-numeric: tabular-nums;" },
       t.thead(
         null,
         t.tr(
           null,
-          headings.map((heading) => t.th({ scope: "col" }, heading)),
+          headings.map((heading) => t.th({ scope: "col", style: "width: 8.5em;" }, heading)),
         ),
       ),
       t.tbody(null, () => {

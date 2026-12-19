@@ -9,14 +9,6 @@ function quantity(value, unit) {
   return count(value) + " " + (value === 1 ? singular : unit);
 }
 
-function schemaName(name) {
-  if (name.length <= 18) return name;
-  return t.span(
-    null,
-    name.match(/[\s\S]{1,18}/g).flatMap((part) => [part, t.wbr()]),
-  );
-}
-
 function size(bytes) {
   if (bytes == null) return "Unavailable";
   const exact = count(bytes) + " bytes";
@@ -37,12 +29,12 @@ function usage(value, limit) {
 
 function table(label, headings, rows) {
   const content = t.table(
-    { className: "responsive-table", ariaLabel: label },
+    { className: "responsive-table", ariaLabel: label, style: "table-layout: fixed; overflow-wrap: anywhere; font-variant-numeric: tabular-nums;" },
     t.thead(
       null,
       t.tr(
         null,
-        headings.map((heading) => t.th({ scope: "col" }, heading)),
+        headings.map((heading) => t.th({ scope: "col", style: "width: 8.5em;" }, heading)),
       ),
     ),
     t.tbody(
@@ -151,7 +143,7 @@ function collectionDetails(item, result) {
             item.name + " field limits",
             headers,
             fields.map((field) => {
-              const row = [schemaName(field.name), field.type, field.unit ? t.div(null, quantity(field.limit, field.unit), field.maxFileBytes ? t.div({ className: "txt-sm txt-hint" }, size(field.maxFileBytes), " per file") : null) : field.limit == null ? "N/A" : count(field.limit)];
+              const row = [field.name, field.type, field.unit ? t.div(null, quantity(field.limit, field.unit), field.maxFileBytes ? t.div({ className: "txt-sm txt-hint" }, size(field.maxFileBytes), " per file") : null) : field.limit == null ? "N/A" : count(field.limit)];
               if (measured) {
                 row.push(field.unit ? count(field.observed) : "N/A", field.unit ? usage(field.observed, field.limit) : "N/A", t.div(null, field.filled === 0 ? t.strong(null, "Empty") : share(field.filled, item.records), t.div({ className: "txt-sm txt-hint" }, count(field.filled) + " of " + count(item.records))), field.near === null || field.limit == null ? "N/A" : count(field.near), field.limit == null ? "N/A" : t.span({ className: field.over ? "txt-danger txt-bold" : "" }, count(field.over)));
               }
@@ -169,7 +161,7 @@ function collectionDetails(item, result) {
           table(
             item.name + " indexes",
             storage ? ["Index", "Size"] : ["Index"],
-            item.indexes.map((index) => (storage ? [schemaName(index.name), size(index.bytes)] : [schemaName(index.name)])),
+            item.indexes.map((index) => (storage ? [index.name, size(index.bytes)] : [index.name])),
           ),
         )
       : null,

@@ -548,7 +548,7 @@ function managedCrons(list, header, nativeRefresh) {
                 t.div(
                   { className: "col-12" },
                   t.table(
-                    { className: "responsive-table" },
+                    { className: "responsive-table", style: "table-layout: fixed; overflow-wrap: anywhere; font-variant-numeric: tabular-nums;" },
                     t.tbody(
                       null,
                       [
@@ -556,7 +556,7 @@ function managedCrons(list, header, nativeRefresh) {
                         ["Duration", run.status === "running" ? "In progress" : run.durationMs == null ? "Unknown" : run.durationMs + " ms"],
                         ["Finished", run.finished ? app.utils.toLocalDatetime(run.finished) : run.status === "running" ? "Pending" : "Unknown"],
                         ["Job ID", run.jobId],
-                      ].map(([label, value]) => t.tr(null, t.th({ scope: "row", className: "min-width" }, label), t.td(null, value))),
+                      ].map(([label, value]) => t.tr(null, t.th({ scope: "row", style: "width: 8.5em;" }, label), t.td(null, value))),
                     ),
                   ),
                 ),
