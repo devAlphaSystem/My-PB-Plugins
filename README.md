@@ -1,6 +1,6 @@
 # PocketBase Plugins
 
-I created these five plugins for my own PocketBase instances. They add tools to the admin dashboard and use its existing components and styles.
+I created these six plugins for my own PocketBase instances. They add tools to the admin dashboard and use its existing components and styles.
 
 Use PocketBase v0.40.0 or later with the official admin dashboard and JavaScript hooks enabled. Check plugin compatibility before upgrading to a newer release.
 
@@ -80,7 +80,7 @@ bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/devAlphaSystem
 
 ## [Database Insights](Database%20Insights/README.md)
 
-Adds a Database page that compares current use with SQLite and collection limits. Monitor record writes per second or run a detailed scan for storage distribution, record counts, field usage and records near or over a limit.
+Adds a Database page that compares current use with SQLite and collection limits. Expand the write monitor to count Realtime events per second or run a detailed scan for storage distribution, record counts, field usage and records near or over a limit.
 
 ### One-command installation on Linux
 
@@ -94,14 +94,30 @@ or
 bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/devAlphaSystem/My-PB-Plugins/main/install.sh | bash -s -- "$@"' -- --database-insights
 ```
 
+## [Server Insights](Server%20Insights/README.md)
+
+Adds a Server page for Linux instances. Compare PocketBase with the host, monitor realtime clients and check available memory, disk space and cgroup limits. The page samples while visible and uses existing PocketBase logs for API traffic and latency.
+
+### One-command installation on Linux
+
+```bash
+bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/devAlphaSystem/My-PB-Plugins/main/Server%20Insights/install.sh | bash'
+```
+
+or
+
+```bash
+bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/devAlphaSystem/My-PB-Plugins/main/install.sh | bash -s -- "$@"' -- --server-insights
+```
+
 After installation, start PocketBase and reload the admin dashboard with Ctrl+Shift+R. Download commands use the files published on the repository's `main` branch.
 
 ## Install multiple plugins on Linux
 
-The root `install.sh` installs or updates the plugins you select. This command selects all five.
+The root `install.sh` installs or updates the plugins you select. This command selects all six.
 
 ```bash
-bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/devAlphaSystem/My-PB-Plugins/main/install.sh | bash -s -- "$@"' -- --hooks-manager --cron-manager --update-notifier --collections-live --database-insights
+bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/devAlphaSystem/My-PB-Plugins/main/install.sh | bash -s -- "$@"' -- --hooks-manager --cron-manager --update-notifier --collections-live --database-insights --server-insights
 ```
 
 | Argument              | Plugin            |
@@ -111,6 +127,7 @@ bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/devAlphaSystem
 | `--update-notifier`   | Update Notifier   |
 | `--collections-live`  | Collections Live  |
 | `--database-insights` | Database Insights |
+| `--server-insights`   | Server Insights   |
 
 Keep the `--` after the closing quote so Bash passes the following plugin flags to the installer. Use `--help` instead of plugin flags to display usage without installing anything.
 

@@ -70,9 +70,9 @@ The file size limit applies to each upload. The scan reads only the names stored
 
 ## Monitoring writes
 
-Expand **Record writes per second** to start sampling. The first sample sets the baseline. Each subsequent reading divides the change in record counts by the elapsed time on the server. The panel shows creates, updates, deletes and their combined rate. Closing the panel, leaving the page or hiding the tab stops polling. Reopening the panel or returning to the tab starts a fresh sample.
+Expand **Record writes per second** to open a dedicated PocketBase Realtime connection. The panel counts create, update and delete events received per second using elapsed browser time. It subscribes to the non-system base and auth collections in the dashboard when the panel opens. Each subscription requests only the record ID. Reopen the panel after adding a collection.
 
-Three counters in process memory track successful PocketBase record events in non-system collections. Each record change counts separately, including changes committed together in one transaction. Failed operations, rollbacks, direct SQL and writes from other processes do not count. The counters reset when PocketBase restarts. The plugin stores no samples on disk.
+Collapsing the panel, hiding the tab or leaving Database closes its connection and stops the timer. A new connection starts a fresh measurement. Direct SQL, events missed during a disconnect and writes from other processes are excluded. PocketBase limits a single connection to 1,000 subscriptions. The plugin registers no record hooks and stores no samples on disk.
 
 ## API
 
@@ -80,4 +80,4 @@ Three counters in process memory track successful PocketBase record events in no
 
 The response includes the scan time in Unix milliseconds, the SQLite version and column limit, database metrics, collection summaries and the status of table size measurements. A missing or null measurement means no value was available. Successful requests skip the PocketBase activity log. An invalid scan mode returns HTTP 400. A concurrent detailed scan returns HTTP 423.
 
-`GET /api/pb-database-insights/writes` requires a superuser. It returns the process start marker (`started`), the sample time (`sampled`) in Unix milliseconds and the cumulative `create`, `update` and `delete` counts. Compare samples from the same process only. This request reads memory without querying collection tables.
+The write monitor uses PocketBase's built-in Realtime API. After updating, reload the dashboard with Ctrl+Shift+R so the browser uses the updated monitor.

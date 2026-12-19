@@ -226,11 +226,12 @@ function writeMonitor(owner, requestKey) {
   const data = store({ state: "Expand to monitor", rates: null });
   const format = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
   let timer;
-  let generation = 0;
+  let source;
 
   function stop() {
-    generation++;
     clearInterval(timer);
+    source?.close();
+    source = null;
     app.pb.cancelRequest(requestKey);
     data.rates = null;
     data.state = "Expand to monitor";
@@ -238,40 +239,60 @@ function writeMonitor(owner, requestKey) {
 
   function sync() {
     stop();
-    if (!panel.open || document.hidden || !panel.isConnected) return;
-    const active = generation;
-    let previous;
-    let loading = false;
-    data.state = "Measuring...";
-    async function sample() {
-      if (active !== generation || loading || app.pb.authStore.record?.id !== owner) return;
-      loading = true;
+    if (!panel.open || document.hidden || !panel.isConnected || app.pb.authStore.record?.id !== owner) return;
+    const options = encodeURIComponent(JSON.stringify({ query: { fields: "id" } }));
+    const subscriptions = app.store.collections.filter((c) => !c.system && c.type !== "view").map((c) => c.id + "/*?options=" + options);
+    if (!subscriptions.length) {
+      data.state = "No writable collections";
+      return;
+    }
+
+    // A separate stream closes immediately and leaves other dashboard subscriptions intact.
+    const stream = new EventSource(app.pb.buildURL("/api/realtime"));
+    source = stream;
+    data.state = "Connecting...";
+    let create = 0;
+    let update = 0;
+    let remove = 0;
+    function count(event) {
+      const { action } = JSON.parse(event.data);
+      if (action === "create") create++;
+      if (action === "update") update++;
+      if (action === "delete") remove++;
+    }
+    for (const topic of subscriptions) stream.addEventListener(topic, count);
+    stream.onerror = () => {
+      if (source !== stream) return;
+      clearInterval(timer);
+      data.rates = null;
+      data.state = stream.readyState === EventSource.CLOSED ? "Unavailable" : "Reconnecting...";
+    };
+    stream.addEventListener("PB_CONNECT", async (event) => {
+      if (source !== stream) return;
+      if (app.pb.authStore.record?.id !== owner) return stop();
+      const { clientId } = JSON.parse(event.data);
+      create = update = remove = 0;
+      let previous = performance.now();
       try {
-        const current = await app.pb.send("/api/pb-database-insights/writes", { method: "GET", requestKey });
-        if (active !== generation || app.pb.authStore.record?.id !== owner) return;
-        if (previous && current.started === previous.started && current.sampled > previous.sampled) {
-          const seconds = (current.sampled - previous.sampled) / 1000;
-          const create = current.create - previous.create;
-          const update = current.update - previous.update;
-          const remove = current.delete - previous.delete;
+        await app.pb.send("/api/realtime", { method: "POST", body: { clientId, subscriptions }, requestKey });
+        if (source !== stream || stream.readyState !== EventSource.OPEN) return;
+        data.state = "Measuring...";
+        timer = setInterval(() => {
+          if (app.pb.authStore.record?.id !== owner) return stop();
+          const now = performance.now();
+          const seconds = (now - previous) / 1000;
           data.rates = [create + update + remove, create, update, remove].map((n) => format.format(n / seconds));
           data.state = "Live";
-        } else {
-          data.rates = null;
-          data.state = "Measuring...";
-        }
-        previous = current;
+          previous = now;
+          create = update = remove = 0;
+        }, 1000);
       } catch (err) {
-        if (active !== generation || err.isAbort) return;
+        if (source !== stream || err.isAbort) return;
         stop();
         data.state = "Unavailable";
         app.checkApiError(err, false);
-      } finally {
-        loading = false;
       }
-    }
-    sample();
-    timer = setInterval(sample, 1000);
+    });
   }
 
   const panel = t.details(
@@ -292,7 +313,7 @@ function writeMonitor(owner, requestKey) {
     ),
     t.div({ className: "alert danger m-b-sm", role: "alert", hidden: () => data.state !== "Unavailable" }, "Could not read write counts. Close and reopen the monitor to retry."),
     table("Record writes per second", ["Total/s", "Creates/s", "Updates/s", "Deletes/s"], [[0, 1, 2, 3].map((i) => () => data.rates?.[i] ?? "...")]),
-    t.p({ className: "txt-sm txt-hint m-t-sm" }, "Counts successful record changes in non-system collections on this PocketBase instance. Direct SQL is excluded. Close this panel to stop sampling."),
+    t.p({ className: "txt-sm txt-hint m-t-sm" }, "Counts Realtime events received from non-system collections. Direct SQL is excluded. Close this panel to disconnect."),
   );
   return panel;
 }
@@ -303,20 +324,32 @@ function pageDatabase() {
   const id = "database_insights_" + app.utils.randomString();
   const data = store({ loading: "", result: null, error: "" });
   let alive = true;
+  let generation = 0;
+
+  function syncScan() {
+    if (!document.hidden) {
+      if (!data.result && !data.error) scan("quick");
+      return;
+    }
+    generation++;
+    app.pb.cancelRequest(id);
+    data.loading = "";
+  }
 
   async function scan(mode) {
-    if (!alive || data.loading) return;
+    if (!alive || document.hidden || data.loading || app.pb.authStore.record?.id !== owner) return;
+    const active = generation;
     data.loading = mode;
     data.error = "";
     try {
       const result = await app.pb.send("/api/pb-database-insights", { method: "GET", query: { scan: mode }, requestKey: id });
-      if (alive && app.pb.authStore.record?.id === owner) data.result = result;
+      if (alive && generation === active && app.pb.authStore.record?.id === owner) data.result = result;
     } catch (err) {
-      if (!alive || err.isAbort || app.pb.authStore.record?.id !== owner) return;
+      if (!alive || generation !== active || err.isAbort || app.pb.authStore.record?.id !== owner) return;
       data.error = err.response?.message || "Could not reach PocketBase. Check your connection and retry the scan.";
       app.checkApiError(err, false);
     } finally {
-      if (alive) data.loading = "";
+      if (alive && generation === active) data.loading = "";
     }
   }
 
@@ -324,9 +357,13 @@ function pageDatabase() {
     {
       pbEvent: "pageDatabaseInsights",
       className: "page",
-      onmount: () => scan("quick"),
+      onmount: () => {
+        document.addEventListener("visibilitychange", syncScan);
+        syncScan();
+      },
       onunmount: () => {
         alive = false;
+        document.removeEventListener("visibilitychange", syncScan);
         app.pb.cancelRequest(id);
       },
     },
